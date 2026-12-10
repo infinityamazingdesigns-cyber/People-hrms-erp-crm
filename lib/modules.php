@@ -169,7 +169,8 @@ function module_person_save(array $actor, int $uid, string $key, ?string $mode, 
 function module_menu(array $u): array {
     $out = [];
     foreach (module_catalog() as $k => $m) {
-        if (!empty($m['self']) && module_on($k) && module_person((int)$u['id'], $k) !== 'deny')
+        if (!empty($m['self']) && module_on($k) && module_person((int)$u['id'], $k) !== 'deny'
+            && !(module_allowed($u, $k) && rtrim(preg_replace('#/index\.php$#', '', $m['self'][1]), '/') === rtrim(preg_replace('#/index\.php$#', '', $m['entry']), '/')))   // never the same screen twice
             $out['me'][$k . ':self'] = ['name' => $m['self'][0], 'entry' => $m['self'][1], 'status' => 'built', 'group' => 'me', 'about' => $m['self'][2] ?? 'Only your own records.'];
         if (module_allowed($u, $k)) $out[$m['group']][$k] = $m;
     }

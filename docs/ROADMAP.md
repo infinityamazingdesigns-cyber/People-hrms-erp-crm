@@ -61,6 +61,7 @@ Generated from `config/modules.php`. Order of porting: see `PORTING.md`.
 - [x] Production workers (`production`)
 - [x] Third parties & contracts (`contracts`)
 - [x] HR dashboard (MIS) (`mis`)
+- [x] Dashboards (`dash`)
 - [x] My day (`myday`)
 - [x] Lite mode (`lite`)
 

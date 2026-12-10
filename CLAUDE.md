@@ -70,6 +70,13 @@ A product for **any** organisation. Nothing in this repository may belong to one
   Part 2 (`lib/fin_more.php`): ledger mapping, records from payroll (totals only, payroll-feed roles) / claims / vendor bills
   / CRM orders / purchase orders come in as DRAFTS once each (`fin_feed`), source pages show their book state
   (`fin_note.php`), openings, P&L, balance sheet, management view, bank reconciliation. Tests FM01–FM17.
+- **Shell, lists and dashboards** (`lib/ui.php`, `assets/shell.*`, `assets/tables.js`, `lib/dash.php`): one shell on every
+  page — side menu (find, folding groups, icon rail), top bar (where you are, search, light / dark, account menu), phone
+  dock; a module's own "for me" entry is never listed twice. Every list with 6+ rows gets find, column filters, sort,
+  columns, 5 / 15 / 20 / 50 / All, CSV (page only; opt out with class `no-tools`). **Dashboards** (`modules/dash/`): cards
+  by area, each behind its source module, money cards only for `money_roles` and the source's own rule; each login
+  arranges its own (`user_pref`); HR figures stay on the MIS screen. A new module with useful figures adds one card in
+  `dash_cards()`. Tests UX201–UX208.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

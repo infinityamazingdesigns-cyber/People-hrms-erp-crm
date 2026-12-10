@@ -2,7 +2,7 @@
 
 Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
-**59 modules** — 59 ready · 0 porting · 0 planned
+**60 modules** — 60 ready · 0 porting · 0 planned
 
 ## For me
 
@@ -130,5 +130,6 @@ Generated from `config/modules.php` by `php tools/gen_docs.php`.
 | Module | What it does | Needs | Default roles | Status |
 |---|---|---|---|---|
 | **HR dashboard (MIS)** `mis` | Headcount, joiners / exits, notice, attrition and retention, trend, by branch / department, attendance and leave totals, probation, pending work by desk, statutory dues — counts only. | employees | Super Admin, HR Manager, CEO / Director | Ready |
+| **Dashboards** `dash` | Cards from every module the login may open — people, time & leave, money, sales, operations, service — with period and branch filters; each login arranges its own cards. | — | Super Admin, CEO / Director, HR Manager, Accounts / Payment | Ready |
 | **My day** `myday` | Each person's own day: today's punches, every request of theirs on one tracker, letters, tasks, notices, quick actions — own data only. | — | Employee, Manager, HR Manager, Super Admin | Ready |
 | **Lite mode** `lite` | Small server-built pages for slow internet (chosen at sign-in): home, punch, own attendance, leave, attendance corrections, letters — same rules as the full screens. | — | Employee, Manager | Ready |
