@@ -1,0 +1,29 @@
+name: Deploy
+on:
+  push: { branches: [main] }
+  workflow_dispatch: {}
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Secrets set?
+        id: s
+        env: { H: "${{ secrets.DEPLOY_HOST }}", P: "${{ secrets.DEPLOY_PATH }}" }
+        run: if [ -n "$H" ] && [ -n "$P" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "No DEPLOY_* secrets — nothing to do."; fi
+      - uses: actions/checkout@v4
+        if: steps.s.outputs.go == '1'
+      - name: Copy over SSH
+        if: steps.s.outputs.go == '1'
+        env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          DPATH: ${{ secrets.DEPLOY_PATH }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          install -m 600 /dev/null ~/key && printf '%s\n' "$KEY" > ~/key
+          rsync -az --delete -e "ssh -i ~/key -p ${PORT:-22} -o StrictHostKeyChecking=accept-new" \
+            --exclude config.php --exclude data/ --exclude uploads/ --exclude .git/ --exclude .github/ --exclude tests/ --exclude .env \
+            ./ "$USER@$HOST:$DPATH/"
+          rm -f ~/key

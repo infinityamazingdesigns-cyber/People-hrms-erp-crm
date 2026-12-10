@@ -13,7 +13,7 @@ function ui_color(string $k, string $fallback): string {
 
 function ui_head(string $title, ?array $u = null, string $active = ''): void {
     $b = wn_base();
-    $name = wn_installed() ? org('name') : 'WorkNest HR';
+    $name = wn_installed() ? org('name') : product('name');
     $logo = wn_installed() ? org('logo') : '';
     $p = ui_color('color_primary', '#13265C');
     $a = ui_color('color_accent', '#F2B705');
@@ -33,7 +33,7 @@ function ui_head(string $title, ?array $u = null, string $active = ''): void {
 <aside class="side" id="side">
   <a class="brand" href="<?= $b ?>index.php">
     <?php if ($logo !== '' && str_starts_with($logo, 'data:image/')): ?><img src="<?= h($logo) ?>" alt=""><?php else: ?><span class="mark"><?= h(mb_strtoupper(mb_substr($name, 0, 1))) ?></span><?php endif; ?>
-    <span><b><?= h($name) ?></b><small>WorkNest HR</small></span>
+    <span><b><?= h($name) ?></b><small><?= h(product('name')) ?></small></span>
   </a>
   <nav>
   <?php foreach (module_menu($u) as $g => $mods): ?>
@@ -72,6 +72,6 @@ function ui_foot(): void { ?>
     wrap();names();byName();addEventListener('resize',wrap);document.addEventListener('toggle',wrap,true);
     var on=document.querySelector('.main>nav.row:first-of-type .btn:not(.ghost)');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'});
   })();</script>
-  <footer class="foot">© <?= date('Y') ?> <?= h(wn_installed() ? (org('legal_name') ?: org('name')) : '') ?> · WorkNest HR <?= h(WN_VERSION) ?><?php if (wn_installed()): ?> · <a href="<?= wn_base() ?>privacy.php">Privacy</a> · <a href="<?= wn_base() ?>terms.php">Terms</a><?php endif; ?></footer>
+  <footer class="foot">© <?= date('Y') ?> <?= h(wn_installed() ? (org('legal_name') ?: org('name')) : '') ?> · <?= h(product('name')) ?> <?= h(WN_VERSION) ?><?php if (wn_installed()): ?> · <a href="<?= wn_base() ?>privacy.php">Privacy</a> · <a href="<?= wn_base() ?>terms.php">Terms</a><?php endif; ?></footer>
 </main></div></body></html>
 <?php }

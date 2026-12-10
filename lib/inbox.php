@@ -106,7 +106,7 @@ function ib_http(string $method, string $url, array $headers = [], array|string|
     if (!function_exists('curl_init')) return ['code' => 0, 'body' => '', 'err' => 'PHP curl is not available on the server'];
     $ch = curl_init($url);
     $o = [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_CONNECTTIMEOUT => 10,
-          CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4, CURLOPT_USERAGENT => 'WorkNest-HR/1.0', CURLOPT_FOLLOWLOCATION => false,
+          CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4, CURLOPT_USERAGENT => preg_replace('/[^A-Za-z0-9]+/', '-', product('name')) . '/1.0', CURLOPT_FOLLOWLOCATION => false,
           CURLOPT_HTTPHEADER => array_merge(['Accept: application/json'], $headers)];
     if ($body !== null) $o[CURLOPT_POSTFIELDS] = is_array($body) ? http_build_query($body) : $body;
     curl_setopt_array($ch, $o);

@@ -14,6 +14,12 @@ $GLOBALS['WN_CFG'] = is_file($cfgFile) ? (require $cfgFile) : null;
 
 function cfg(string $k, $d = null) { return $GLOBALS['WN_CFG'][$k] ?? $d; }
 function wn_installed(): bool { return is_array($GLOBALS['WN_CFG']); }
+/** Product identity (config/product.php): name, slug, install defaults. */
+function product(string $k = '') {
+    static $p = null;
+    $p ??= (array)(require WN_ROOT . '/config/product.php') + ['name' => 'WorkNest HR', 'slug' => 'worknest', 'modules_at_install' => 'all', 'hr_modules' => []];
+    return $k === '' ? $p : ($p[$k] ?? '');
+}
 
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/audit.php';

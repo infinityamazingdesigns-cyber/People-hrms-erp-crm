@@ -1,0 +1,9 @@
+# crontab -e   (replace /path with the site folder)
+*/5 * * * * php /path/tools/mail_drain.php
+* * * * *   php /path/tools/task_remind.php
+*/5 * * * * php /path/tools/mv_alerts.php
+7 * * * *   php /path/tools/vb_repeat.php
+13 * * * *  php /path/tools/qc_alerts.php
+20 6 * * *  php /path/tools/ct_alerts.php
+# Nightly backup (keeps 30 days): database + config.php
+30 2 * * *  sh /path/deploy/backup.sh /path /backups
