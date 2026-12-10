@@ -44,7 +44,7 @@ function ui_head(string $title, ?array $u = null, string $active = ''): void {
   <?php foreach ($menu as $g => $mods): ?>
     <details class="grp-d" data-g="<?= h($g) ?>"<?= $g === $grpOf || $g === 'me' ? ' open' : '' ?>><summary class="grp"><?= h(MODULE_GROUPS[$g] ?? $g) ?> <span class="n"><?= count($mods) ?></span></summary>
     <?php foreach ($mods as $k => $m): ?>
-      <a class="item<?= $active === $k ? ' on' : '' ?><?= $m['status'] !== 'built' ? ' soon' : '' ?>" href="<?= $b . h($m['entry']) ?>" title="<?= h($m['about'] ?? $m['name']) ?>"<?= $active === $k ? ' aria-current="page"' : '' ?>><span class="ic" aria-hidden="true"><?= h(mb_strtoupper(mb_substr($m['name'], 0, 1))) ?></span><span class="lb"><?= h($m['name']) ?></span><?php if ($m['status'] !== 'built'): ?><em><?= $m['status'] === 'port' ? 'porting' : 'planned' ?></em><?php endif; ?></a>
+      <a class="item<?= $active === $k ? ' on' : '' ?><?= $m['status'] !== 'built' ? ' soon' : '' ?>" href="<?= $b . h($m['entry']) ?>" title="<?= h($m['about'] ?? $m['name']) ?>"<?= $active === $k ? ' aria-current="page"' : '' ?>><span class="ic" aria-hidden="true"><?= h(mb_strtoupper(mb_substr(preg_replace('/^My\s+/i', '', $m['name']), 0, 1))) ?></span><span class="lb"><?= h($m['name']) ?></span><?php if ($m['status'] !== 'built'): ?><em><?= $m['status'] === 'port' ? 'porting' : 'planned' ?></em><?php endif; ?></a>
     <?php endforeach; ?>
     </details>
   <?php endforeach; ?>
@@ -57,7 +57,7 @@ function ui_head(string $title, ?array $u = null, string $active = ''): void {
     <?php if ($u): ?><button class="menu-btn" type="button" data-side-open aria-label="Menu">☰</button><?php endif; ?>
     <div class="ttl"><?php if ($u && $active !== '' && ($am = module_catalog()[explode(':', $active)[0]] ?? null)): ?><nav class="crumb" aria-label="Where you are"><a href="<?= $b ?>index.php">Home</a> › <?= h(MODULE_GROUPS[$am['group']] ?? '') ?> › <a href="<?= $b . h($am['entry']) ?>"><?= h($am['name']) ?></a></nav><?php endif; ?><h1><?= h($title) ?></h1></div>
     <?php if ($u): ?><button class="ck-open" type="button" data-ck-open aria-label="Search screens and people"><span>Search</span> <kbd>Ctrl K</kbd></button>
-    <button class="theme-btn" type="button" data-theme aria-label="Light or dark" title="Light / dark / as the device">◐</button>
+    <button class="theme-btn" type="button" data-theme aria-label="Light or dark" title="Light / dark / as the device"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
     <details class="who"><summary><span class="av" aria-hidden="true"><?= h(mb_strtoupper(mb_substr((string)$u['name'], 0, 1))) ?></span><span class="wn"><?= h($u['name']) ?><small><?= h(implode(' · ', array_map(fn($r) => role_labels()[$r] ?? $r, $u['roles'])) ?: 'No role yet') ?><?= is_owner($u) ? ' · Owner' : '' ?></small></span></summary>
       <div class="who-m"><a href="<?= $b ?>index.php">Home</a><?php if (module_on('myday')): ?><a href="<?= $b ?>modules/myday/index.php">My day</a><?php endif; ?><?php if (module_allowed($u, 'dash')): ?><a href="<?= $b ?>modules/dash/">Dashboards</a><?php endif; ?><a href="<?= $b ?>account.php">Account</a><a href="<?= $b ?>logout.php">Sign out</a></div></details><?php endif; ?>
   </header>
