@@ -1,2 +1,9 @@
 * text=auto eol=lf
 CLAUDE.md merge=union
+# Left out of release packages (tools/package.sh uses git archive)
+tests/ export-ignore
+.github/ export-ignore
+.gitattributes export-ignore
+CLAUDE.md export-ignore
+docs/SYNC_LOG.md export-ignore
+docs/PORTING.md export-ignore

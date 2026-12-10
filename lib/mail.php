@@ -91,7 +91,7 @@ function mail_html(string $text, string $heading, string $orgName, string $color
 /* ---------------- config and settings ---------------- */
 
 function mail_from(): string { $f = strtolower(trim((string)cfg('mail_from', ''))); return mail_valid($f) ? $f : ''; }
-function mail_from_name(): string { return mail_hdr((string)(cfg('mail_from_name', '') ?: org('name'))) ?: 'WorkNest HR'; }
+function mail_from_name(): string { return mail_hdr((string)(cfg('mail_from_name', '') ?: org('name'))) ?: product('name'); }
 
 function mail_google_sa(): ?array {
     $p = (string)cfg('mail_google_sa', '');

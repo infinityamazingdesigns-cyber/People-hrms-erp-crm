@@ -5,25 +5,20 @@ require __DIR__ . '/../lib/bootstrap.php';
 $u = module_require('guide');
 $db = pdo();
 
-$count = fn(string $sql) => (int)$db->query($sql)->fetchColumn();
-$steps = [
-    ['Organisation profile filled (name, legal name, country, time zone)', org('legal_name') !== '' && org('name') !== ORG_DEFAULTS['name'], 'organization.php'],
-    ['Logo and colours set', org('logo') !== '', 'organization.php'],
-    ['At least one branch with its shift and weekly off', $count('SELECT COUNT(*) FROM branch WHERE active = 1') > 0, 'organization.php'],
-    ['Departments and designations listed', $count('SELECT COUNT(*) FROM department') > 0 && $count('SELECT COUNT(*) FROM designation') > 0, 'organization.php'],
-    ['Modules chosen for this organisation', $count('SELECT COUNT(*) FROM module_state WHERE enabled = 1') > 0, 'modules.php'],
-    ['HR Manager login created', $count("SELECT COUNT(*) FROM user_role WHERE role_code = 'HRMANAGER'") > 0, 'users.php'],
-    ['A second Super Admin or CEO for approvals', $count("SELECT COUNT(DISTINCT user_id) FROM user_role WHERE role_code IN ('SUPERADMIN','CEO')") > 1, 'users.php'],
-];
-$done = count(array_filter($steps, fn($s) => $s[1]));
-if ($done === count($steps) && org('setup_done') !== '1') org_set('setup_done', '1', (int)$u['id']);
+require_once WN_ROOT . '/lib/golive.php';
+$S = gl_steps(gl_facts($db));
+[$done, $total] = gl_score($S);
+if ($done === $total && org('setup_done') !== '1') org_set('setup_done', '1', (int)$u['id']);
 
 ui_head('Project guide', $u, 'guide');
 ?>
-<section class="card"><h2>Setup checklist · <?= $done ?> of <?= count($steps) ?></h2>
-<ol class="check"><?php foreach ($steps as [$label, $ok, $href]): ?>
-  <li class="<?= $ok ? 'ok' : '' ?>"><?= $ok ? '✓' : '○' ?> <?= h($label) ?> <?php if (!$ok): ?><a href="<?= h($href) ?>">Open</a><?php endif; ?></li>
-<?php endforeach; ?></ol></section>
+<section class="card"><h2>Go-live checklist · <?= $done ?> of <?= $total ?></h2><p class="muted">Each line closes by itself once the step is done.</p>
+<?php foreach ($S as $sec => $rows): ?><h3><?= h($sec) ?></h3><ol class="check"><?php foreach ($rows as [$label, $ok, $href, $why]): ?>
+  <li class="<?= $ok ? 'ok' : '' ?>"><?= $ok === null ? '?' : ($ok ? '✓' : '○') ?> <?= h($label) ?><?php if (!$ok && $href !== ''): ?> <a href="<?= h($href) ?>">Open</a><?php endif; ?><?php if (!$ok): ?> <small class="muted"><?= h($why) ?></small><?php endif; ?></li>
+<?php endforeach; ?></ol><?php endforeach; ?></section>
+
+<section class="card" id="mail"><h2>Email</h2><p>Set one service in <code>config.php</code> (never in the repository): SMTP <code>mail_smtp_host</code>, <code>mail_smtp_port</code>, <code>mail_smtp_secure</code>, <code>mail_smtp_user</code>, <code>mail_smtp_pass</code>, <code>mail_from</code>; or a Google service account <code>mail_google_sa</code> + <code>mail_from</code>. Then test it on Email &amp; 2-step.</p></section>
+<section class="card" id="cron"><h2>Scheduled jobs</h2><pre><?php foreach ([['*/5 * * * *', 'mail_drain'], ['* * * * *', 'task_remind'], ['*/5 * * * *', 'mv_alerts'], ['7 * * * *', 'vb_repeat'], ['13 * * * *', 'qc_alerts'], ['20 6 * * *', 'ct_alerts']] as [$w, $j]) echo h(str_pad($w, 12) . ' php ' . realpath(WN_ROOT) . '/tools/' . $j . '.php') . "\n"; ?></pre></section>
 
 <section class="card"><h2>How access works</h2>
 <ol>

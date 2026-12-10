@@ -358,7 +358,7 @@ function tk_lists(PDO $db, array $u): array {
 function tk_ics(array $t, string $tz, string $host): string {
     $start = $t['due_time'] ? str_replace([':', '-'], '', $t['due_date'] . 'T' . $t['due_time']) : str_replace('-', '', (string)$t['due_date']);
     $esc = fn(string $s) => str_replace(["\\", ';', ',', "\n"], ["\\\\", '\;', '\,', '\n'], $s);
-    $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WorkNest HR//Tasks//EN', 'BEGIN:VEVENT', 'UID:task-' . (int)$t['id'] . '@' . $host, 'DTSTAMP:' . gmdate('Ymd\THis\Z'),
+    $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' . product('name') . '//Tasks//EN', 'BEGIN:VEVENT', 'UID:task-' . (int)$t['id'] . '@' . $host, 'DTSTAMP:' . gmdate('Ymd\THis\Z'),
               $t['due_time'] ? 'DTSTART;TZID=' . $tz . ':' . $start : 'DTSTART;VALUE=DATE:' . $start, 'SUMMARY:' . $esc((string)$t['title'])];
     if (!empty($t['notes'])) $lines[] = 'DESCRIPTION:' . $esc((string)$t['notes']);
     $lines = array_merge($lines, ['BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:' . $esc((string)$t['title']), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']);

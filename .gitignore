@@ -7,3 +7,4 @@ uploads/
 /vendor/
 /node_modules/
 .guard-deny
+dist/

@@ -1,0 +1,32 @@
+# One-command setup: docker compose up -d   (copy deploy/env.sample to .env first)
+# app = the site, db = MariaDB, cron = the scheduled jobs, web = Caddy (HTTPS with an automatic certificate for $DOMAIN).
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-app}
+      MARIADB_USER: ${DB_USER:-app}
+      MARIADB_PASSWORD: ${DB_PASS:?set DB_PASS in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASS:?set DB_ROOT_PASS in .env}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes: [dbdata:/var/lib/mysql]
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: [db]
+    volumes: [conf:/var/www/conf, uploads:/var/www/html/uploads, appdata:/var/www/html/data]
+  cron:
+    build: .
+    restart: unless-stopped
+    depends_on: [db]
+    entrypoint: ["sh", "/var/www/html/deploy/cron-loop.sh"]
+    volumes: [conf:/var/www/conf, uploads:/var/www/html/uploads, appdata:/var/www/html/data]
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN:-localhost}" }
+    volumes: [./deploy/Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data]
+volumes: { dbdata: {}, conf: {}, uploads: {}, appdata: {}, caddydata: {} }
