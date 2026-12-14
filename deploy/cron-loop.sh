@@ -7,6 +7,7 @@ while :; do
     php tools/task_remind.php
     [ $(expr $m % 5) -eq 0 ] && { php tools/mail_drain.php; php tools/mv_alerts.php; }
     [ "$m" = "07" ] && php tools/vb_repeat.php
+    [ "$m" = "17" ] && php tools/appr_tick.php
     [ "$m" = "13" ] && php tools/qc_alerts.php
     [ "$h$m" = "0620" ] && php tools/ct_alerts.php
   fi

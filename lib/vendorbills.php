@@ -251,7 +251,7 @@ function vb_save(PDO $db, array $u, int $id, array $in, array $files, bool $send
         }
         $db->commit();
     } catch (Throwable $e) { if ($db->inTransaction()) $db->rollBack(); throw $e; }
-    if ($send) vb_after($db, $id, 'submitted', $uid);
+    if ($send && !vb_appr_begin($db, $id)) vb_after($db, $id, 'submitted', $uid);   // when the matrix takes it, its approvers are told instead
     return $id;
 }
 
@@ -266,6 +266,7 @@ function vb_withdraw(PDO $db, array $u, int $id, string $note): void {
 /** check (ok | return) · approve (approve | return | reject) · pay (paid, with paid_on / pay_mode / pay_ref or a slip). */
 function vb_decide(PDO $db, array $u, int $id, string $step, string $decision, string $note = '', array $pay = [], array $slip = []): void {
     $c = vb_ctx($db, $u); $uid = $c['uid']; $note = vb_text($note, 600);
+    if ("$step:$decision" === 'check:ok' && !vb_appr_cleared($db, $id)) throw new RuntimeException('This bill is waiting in the approval matrix; it can be checked once every step there has approved it. ' . vb_appr_note($db, $id));
     $db->beginTransaction();
     try {
         $b = vb_get($db, $id, true);
@@ -451,3 +452,21 @@ function vb_csv(array $rows, array $bn): string {
         VB_STATUSES[$b['status']] ?? $b['status'], $b['paid_on'], $b['pay_mode'], $b['pay_ref'], $b['entered_name']]);
     return $o;
 }
+
+/* ---------------- approval matrix (dormant until a rule for vendor bills exists; lib/approvals.php) ---------------- */
+
+function vb_appr_ctx(array $b): array {
+    return ['ref_kind' => 'vb_bill', 'ref_id' => (string)$b['id'], 'title' => $b['ref'] . ' · ' . vb_title($b), 'link' => 'modules/vendorbills/index.php?v=bill&id=' . (int)$b['id'],
+            'branch' => (int)$b['branch_id'] ?: null, 'amount' => (int)round((float)$b['amount'] * 100), 'maker' => (int)$b['entered_by']];
+}
+function vb_appr_lib(): bool { if (!function_exists('module_on') || !module_on('approvals')) return false; require_once __DIR__ . '/approvals.php'; return true; }
+/** Engage the matrix for a sent bill (after the bill's own transaction). True when a rule took it on. Never throws. */
+function vb_appr_begin(PDO $db, int $id): bool {
+    if (!vb_appr_lib()) return false;
+    try { return appr_begin($db, 'vendor_bill', vb_appr_ctx(vb_get($db, $id)))['engaged']; } catch (Throwable $e) { error_log('vb appr: ' . $e->getMessage()); return false; }
+}
+function vb_appr_cleared(PDO $db, int $id): bool {
+    if (!vb_appr_lib()) return true;
+    try { return appr_cleared($db, 'vendor_bill', vb_appr_ctx(vb_get($db, $id))); } catch (Throwable $e) { error_log('vb appr: ' . $e->getMessage()); return true; }
+}
+function vb_appr_note(PDO $db, int $id): string { return vb_appr_lib() ? appr_note($db, 'vb_bill', (string)$id) : ''; }

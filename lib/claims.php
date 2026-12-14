@@ -276,7 +276,7 @@ function ec_save(PDO $db, array $u, int $id, array $in, array $filesByKey, bool 
         } else ec_log($db, $id, $uid, 'draft saved');
         $db->commit();
     } catch (Throwable $e) { if ($db->inTransaction()) $db->rollBack(); throw $e; }
-    if ($send) audit($uid, 'claim_submit', '#' . $id);
+    if ($send) { audit($uid, 'claim_submit', '#' . $id); ec_appr_begin($db, $id); }
     return [$id, ec_dup_flags($db, ec_get($db, $id))];
 }
 
@@ -305,6 +305,7 @@ function ec_line_decide(PDO $db, array $u, int $claimId, int $lineId, bool $allo
 /** A step on a claim. */
 function ec_decide(PDO $db, array $u, int $id, string $step, string $decision, string $note = '', array $pay = []): void {
     $set = ec_settings(); $uid = (int)$u['id']; $note = ec_text($note, 600);
+    if ("$step:$decision" === 'audit:ok' && !ec_appr_cleared($db, $id)) throw new RuntimeException('This claim is waiting in the approval matrix; it can be audited once every step there has approved it. ' . ec_appr_note($db, $id));
     $db->beginTransaction();
     try {
         $c = ec_get($db, $id, true);
@@ -387,3 +388,25 @@ function ec_report(PDO $db, array $u, string $from, string $to): array {
     arsort($o['by_category']); ksort($o['by_month']);
     return $o;
 }
+
+/* ---------------- approval matrix (dormant until a rule for claims exists; lib/approvals.php) ---------------- */
+
+/** Pure: the claim's branch for routing — the branch every active line names, else none. */
+function ec_appr_branch(array $lines): ?int {
+    $b = array_values(array_unique(array_map(fn($l) => (int)($l['branch_id'] ?? 0), array_filter($lines, fn($l) => !isset($l['active']) || (int)$l['active'] === 1))));
+    return count($b) === 1 && $b[0] > 0 ? $b[0] : null;
+}
+function ec_appr_ctx(PDO $db, array $c): array {
+    return ['ref_kind' => 'ec_claim', 'ref_id' => (string)$c['id'], 'title' => $c['claim_no'] . ' · ' . $c['title'] . ' · ' . ($c['person'] ?? ''), 'link' => 'modules/claims/index.php?view=one&id=' . (int)$c['id'],
+            'branch' => ec_appr_branch(ec_lines($db, (int)$c['id'])), 'amount' => (int)round((float)$c['amount'] * 100), 'maker' => (int)$c['user_id']];
+}
+function ec_appr_lib(): bool { if (!function_exists('module_on') || !module_on('approvals')) return false; require_once __DIR__ . '/approvals.php'; return true; }
+function ec_appr_begin(PDO $db, int $id): bool {
+    if (!ec_appr_lib()) return false;
+    try { $c = ec_get($db, $id); return $c ? appr_begin($db, 'claim', ec_appr_ctx($db, $c))['engaged'] : false; } catch (Throwable $e) { error_log('ec appr: ' . $e->getMessage()); return false; }
+}
+function ec_appr_cleared(PDO $db, int $id): bool {
+    if (!ec_appr_lib()) return true;
+    try { $c = ec_get($db, $id); return !$c || appr_cleared($db, 'claim', ec_appr_ctx($db, $c)); } catch (Throwable $e) { error_log('ec appr: ' . $e->getMessage()); return true; }
+}
+function ec_appr_note(PDO $db, int $id): string { return ec_appr_lib() ? appr_note($db, 'ec_claim', (string)$id) : ''; }

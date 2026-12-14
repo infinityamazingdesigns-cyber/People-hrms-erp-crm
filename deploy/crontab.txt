@@ -3,6 +3,7 @@
 * * * * *   php /path/tools/task_remind.php
 */5 * * * * php /path/tools/mv_alerts.php
 7 * * * *   php /path/tools/vb_repeat.php
+17 * * * *  php /path/tools/appr_tick.php
 13 * * * *  php /path/tools/qc_alerts.php
 20 6 * * *  php /path/tools/ct_alerts.php
 # Nightly backup (keeps 30 days): database + config.php

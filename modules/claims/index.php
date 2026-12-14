@@ -103,6 +103,7 @@ ui_head('Expense claims', $u, 'claims'); ?>
     $auditing = !$own && $c['status'] === 'submitted' && ec_role($u, 'audit', $set); ?>
 <section class="card"><h2><?= h($c['claim_no']) ?> · <?= h($c['title']) ?> <span class="pill <?= $c['status'] === 'paid' ? 'on' : 'port' ?>"><?= h(EC_STATUS[$c['status']]) ?></span></h2>
   <p class="muted"><?= h((string)$c['person']) ?><?= (int)$c['round'] > 1 ? ' · round ' . (int)$c['round'] : '' ?></p>
+  <?php if ($an = ec_appr_note($db, $id)): ?><p class="muted"><?= h($an) ?></p><?php endif; ?>
   <table><thead><tr><th>Date</th><th>What for</th><th>Category</th><th>Paid by</th><th>Amount</th><th>Bill</th><th></th></tr></thead><tbody>
   <?php foreach ($L as $l): $bills = array_filter($F, fn($f) => (int)$f['line_id'] === (int)$l['id']); ?>
     <tr class="<?= (int)$l['allowed'] ? '' : 'muted' ?>"><td><?= h(date('j M Y', strtotime($l['line_date']))) ?></td><td><?= $l['kind'] === 'cr' ? '<span class="pill">Received</span> ' : '' ?><?= h($l['particulars']) ?><?= $l['remarks'] !== '' ? '<br><small class="muted">' . h($l['remarks']) . '</small>' : '' ?>

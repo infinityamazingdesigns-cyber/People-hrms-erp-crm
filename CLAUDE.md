@@ -70,6 +70,11 @@ A product for **any** organisation. Nothing in this repository may belong to one
   Part 2 (`lib/fin_more.php`): ledger mapping, records from payroll (totals only, payroll-feed roles) / claims / vendor bills
   / CRM orders / purchase orders come in as DRAFTS once each (`fin_feed`), source pages show their book state
   (`fin_note.php`), openings, P&L, balance sheet, management view, bank reconciliation. Tests FM01–FM17.
+- **Approval matrix** (`modules/approvals/`, `lib/approvals.php`): rules by kind / branch / amount band name ordered steps of
+  approving roles; a module calls `appr_begin()` after its own transaction and checks `appr_cleared()` before its first step —
+  dormant with no matching rule. Approver = role holder covering the branch, or a delegation (role + branch, time-boxed, limit).
+  Never the maker, never two steps by one person. Rules and delegations switched off with a reason; step log append-only; audit
+  `appr_` chained. A new module joins with one `APPR_TYPES` line and the begin / cleared pair. Tests AP01–AP13.
 - **Shell, lists and dashboards** (`lib/ui.php`, `assets/shell.*`, `assets/tables.js`, `lib/dash.php`): one shell on every
   page — side menu (find, folding groups, icon rail), top bar (where you are, search, light / dark, account menu), phone
   dock; a module's own "for me" entry is never listed twice. Every list with 6+ rows gets find, column filters, sort,

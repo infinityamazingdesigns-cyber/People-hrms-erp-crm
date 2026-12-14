@@ -84,12 +84,17 @@ function module_require(string $key, bool $api = false): array {
  */
 function module_require_self(string $key, bool $api = false): array {
     $u = require_login($api);
-    if (module_on($key) && module_person((int)$u['id'], $key) !== 'deny') return $u;
+    if (module_self_allowed($u, $key)) return $u;
     http_response_code(403);
     if ($api) { header('Content-Type: application/json'); echo json_encode(['error' => 'module_not_allowed']); exit; }
     ui_head('Not available', $u);
     echo '<div class="card"><h2>Not available</h2><p>This is switched off. Ask your HR team.</p></div>';
     ui_foot(); exit;
+}
+
+/** May this login open the module's own-records page? Module on and no per-person deny. */
+function module_self_allowed(array $u, string $key): bool {
+    return module_on($key) && module_person((int)$u['id'], $key) !== 'deny';
 }
 
 /** Public page of a module (no sign-in): 404 while the module is off. */
