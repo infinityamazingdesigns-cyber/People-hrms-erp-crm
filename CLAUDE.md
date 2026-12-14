@@ -80,6 +80,12 @@ A product for **any** organisation. Nothing in this repository may belong to one
   from the vendor's credit days, a small-business vendor capped at setting `sb_days` (0 = none); payments by `pay_roles`,
   never above the outstanding; cancel / void with a reason, nothing deleted. Approval matrix type `pur_invoice` holds payment
   while a rule applies. Tests PI01–PI09.
+- **Price book** (`modules/pricebook/`, `lib/pricebook.php`): a price line per CRM product (cost + margin or printed rate,
+  revisions kept), margin ladder company → category → branch → customer → branch + customer with floors (`pb_pick()` pure),
+  commodity recipes building the cost (a rate change reprices nothing; repricing review applies), import by code. Quotations
+  get advice only for price-book logins; setting `enforce` = approve holds Mark sent below a floor until Approval matrix type
+  `quote_floor` clears the exact lines (`pb_send_gate()`, never names figures). Minor units, basis points; nothing deleted;
+  audit `pb_` chained. Tests PBK01–PBK10.
 - **Shell, lists and dashboards** (`lib/ui.php`, `assets/shell.*`, `assets/tables.js`, `lib/dash.php`): one shell on every
   page — side menu (find, folding groups, icon rail), top bar (where you are, search, light / dark, account menu), phone
   dock; a module's own "for me" entry is never listed twice. Every list with 6+ rows gets find, column filters, sort,

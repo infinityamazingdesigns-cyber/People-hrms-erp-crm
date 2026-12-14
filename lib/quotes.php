@@ -219,6 +219,7 @@ function qt_put_lines(PDO $db, int $id, array $lines): void {
 }
 /** Mark sent: locked, the header kept as it is today; the enquiry moves to Quotation sent. */
 function qt_send(PDO $db, array $u, int $id): void {
+    if (function_exists('module_on') && module_on('pricebook')) { require_once __DIR__ . '/pricebook.php'; $q0 = qt_get($db, $id); qt_need($u, $q0); if ($q0['status'] === 'Draft') pb_send_gate($db, $q0); }   // below the floor: approval first (never names the figures)
     so_tx($db, function () use ($db, $u, $id) {
         $q = qt_row($db, $id, true); qt_need($u, $q);
         if ($q['status'] !== 'Draft' || $q['archived_at']) throw new RuntimeException('Only a draft is sent.');
