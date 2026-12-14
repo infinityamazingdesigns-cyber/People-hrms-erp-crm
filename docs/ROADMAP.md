@@ -55,6 +55,7 @@ Generated from `config/modules.php`. Order of porting: see `PORTING.md`.
 - [x] CRM & orders (`crm`)
 - [x] Enquiry register (`enquiries`)
 - [x] Quotations (`quotes`)
+- [x] Price book (`pricebook`)
 - [x] Marketing & ROAS (`marketing`)
 - [x] Complaints & CAPA (`quality`)
 - [x] Stock & inventory (`stock`)
