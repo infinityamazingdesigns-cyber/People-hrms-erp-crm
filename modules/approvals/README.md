@@ -1,16 +1,28 @@
 # Approval matrix
 
-Route a transaction from another module through approver steps chosen by its kind, branch and amount.
+**Key:** `approvals` · **Group:** pay · **Status:** Ready
 
-- **Matrix** (matrix keepers, default Super Admin and CEO): a rule names the kind (vendor bill, expense claim), a branch or every
-  branch, an amount band and up to five steps, each an approving role. A branch rule beats an every-branch rule; then the narrower
-  band wins. Rules are switched off with a reason, never deleted.
-- **Dormant until used:** with no matching rule, a module works exactly as before. When a rule matches, the record waits here and
-  its own first step (vendor bill check, claim audit) opens only once every step here has approved it.
-- **Who approves a step:** anyone holding that role whose branch scope covers the record (Super Admin / CEO or no ticked branches =
-  every branch), or a login given a **delegation** for that role and branch, time-boxed and within an optional amount limit. The
-  person who raised it never approves it; one person never approves two steps of one request.
-- **Returned or rejected:** the record goes back to its module; sent again, it starts a fresh round under the rule in force then.
-- **Reminders** to the current approvers after 2, 5 and 9 days; **escalation** (off until switched on) to oversight and / or the
-  next step; a **weekly summary** each person asks for. `tools/appr_tick.php`, hourly.
-- **Report:** waiting, overdue, no eligible approver, aging, by branch and approver, decided with turnaround, CSV; full trail per request.
+Route vendor bills and expense claims through approver steps by branch and amount; delegations, reminders, escalation, weekly summary, report.
+
+## Access
+- Switched on by the Super Admin on **Admin → Modules**; needs nothing.
+- Default roles when first switched on: Super Admin, CEO / Director. The Super Admin can change this and add per-person exceptions.
+- Every page starts with `module_require('approvals')`; every API with `module_require('approvals', true)`.
+
+## Reference build (port source)
+- `approval_matrix.php`
+- `branch_approvals.php`
+- `branch_rights.php`
+- `lib/approvals.php`
+- `lib/branch_approvals.php`
+- `lib/branch_approvals_report.php`
+- `lib/branch_rights.php`
+
+## Porting rules
+1. Take the logic, never the data: no names, employee codes, phone numbers, emails, addresses, amounts, GSTIN / PAN / ID numbers, bank details or company wording.
+2. Every organisation value (company name, branches, states, shifts, holidays, rates, thresholds) comes from `org()`, `branches()` or the module's own settings — never a constant.
+3. Rules that were decided for one organisation (named people, one-off seeds, fixed lists) become settings with neutral defaults.
+4. Country-specific statutory rules go into a rule pack (`docs/RULE_PACKS.md`), not into module code.
+5. Tests use synthetic data only (`TEST –` names); add them under `tests/cases/`.
+6. `python3 tools/guard.py` must pass before the commit.
+7. Record what was ported and what became a setting in `modules/approvals/NOTES.md` (this README is regenerated).
