@@ -22,6 +22,7 @@ often than listed — every reminder is sent once per item.
 | `php tools/task_remind.php` | every minute | Task reminders that are due (Tasks). |
 | `php tools/mv_alerts.php` | every 5 minutes | Staff out longer than the limit or at shift end (Staff movement). |
 | `php tools/vb_repeat.php` | hourly | Monthly drafts of repeating vendor bills, bills falling due (Vendor bills). |
+| `php tools/appr_tick.php` | hourly | Approval reminders, escalation and the weekly summary (Approval matrix). |
 | `php tools/qc_alerts.php` | hourly | Overdue CAPA actions, cases with no update, cases nobody took (Complaints & CAPA). |
 | `php tools/ct_alerts.php` | daily | Agreements and party documents ending soon (Third parties & contracts). |
 
@@ -31,6 +32,7 @@ Example crontab (`/path` = the site folder):
 * * * * *   php /path/tools/task_remind.php
 */5 * * * * php /path/tools/mv_alerts.php
 7 * * * *   php /path/tools/vb_repeat.php
+17 * * * *  php /path/tools/appr_tick.php
 13 * * * *  php /path/tools/qc_alerts.php
 20 6 * * *  php /path/tools/ct_alerts.php
 ```

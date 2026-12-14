@@ -43,8 +43,8 @@ function hm_waiting_clean(array $lines): array {
 /** What waits for this login: [label, count, link]. Each from the module's own waiting rule, only when allowed. */
 function hm_waiting(PDO $db, array $u): array {
     $L = [];
-    $try = function (string $key, string $lib, callable $f) use ($u, &$L) {
-        if (!module_allowed($u, $key)) return;
+    $try = function (string $key, string $lib, callable $f, bool $self = false) use ($u, &$L) {
+        if (!module_allowed($u, $key) && !($self && module_self_allowed($u, $key))) return;
         try { require_once WN_ROOT . '/lib/' . $lib . '.php'; foreach ($f() as $l) $L[] = $l; } catch (Throwable $e) { error_log('home waiting ' . $key . ': ' . $e->getMessage()); }
     };
     $try('leave', 'leave', fn() => [['Leave to decide', lv_waiting($db, $u), 'modules/leave/index.php']]);
@@ -60,6 +60,7 @@ function hm_waiting(PDO $db, array $u): array {
     $try('purchase', 'purchase', function () use ($db, $u) { $w = pur_waiting($db, $u); return [['Purchase approvals', count($w['reqs']) + count($w['orders']) + count($w['vendors']), 'modules/purchase/index.php']]; });
     $try('contracts', 'contracts', fn() => [['Agreements to approve', count(ct_waiting($db, $u)), 'modules/contracts/index.php']]);
     $try('finance', 'fin_more', fn() => [['Vouchers to approve', fin_waiting($db, $u), 'modules/finance/index.php?v=vouchers'], ['Records to bring into the books', fin_feed_waiting($db, $u), 'modules/finance/index.php?v=feeds']]);
+    $try('approvals', 'approvals', fn() => [['Approvals waiting for you', appr_waiting($db, $u), 'modules/approvals/index.php']], true);
     $try('tasks', 'tasks', function () use ($db, $u) { $l = tk_lists($db, $u); return [['Tasks to approve', count($l['approve']), 'modules/tasks/index.php?view=given']]; });
     return hm_waiting_clean($L);
 }

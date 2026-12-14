@@ -175,6 +175,10 @@ return [
         'about' => 'Rent, utilities and other branch bills paid from head office; repeating bills.',
         'roles' => ['HRMANAGER', 'CEO', 'ACCOUNTS', 'SUPERADMIN'], 'entry' => 'modules/vendorbills/', 'ref' => ['vendor_bills.php', 'lib/vendor_pay.php']],
 
+    'approvals' => ['name' => 'Approval matrix', 'group' => 'pay', 'status' => 'built', 'self' => ['My approvals', 'modules/approvals/index.php', 'Approvals waiting for you; requests you raised.'],
+        'about' => 'Route vendor bills and expense claims through approver steps by branch and amount; delegations, reminders, escalation, weekly summary, report.',
+        'roles' => ['SUPERADMIN', 'CEO'], 'entry' => 'modules/approvals/', 'ref' => ['approval_matrix.php', 'branch_approvals.php', 'branch_rights.php', 'lib/approvals.php', 'lib/branch_approvals.php', 'lib/branch_approvals_report.php', 'lib/branch_rights.php']],
+
     'finance' => ['name' => 'Finance (books)', 'group' => 'pay', 'status' => 'built',
         'about' => 'Tax registrations, sealed bank accounts, approval rule; ledgers, vouchers with maker-checker, reversal, lock, day book, trial balance.',
         'roles' => ['SUPERADMIN', 'CEO', 'ACCOUNTS'], 'entry' => 'modules/finance/', 'ref' => ['finance.php', 'lib/finance.php', 'lib/fin_ledger.php', 'lib/fin_feed.php', 'lib/fin_more.php', 'lib/fin_bankrec.php', 'lib/fin_insight.php']],

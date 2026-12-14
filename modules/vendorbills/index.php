@@ -107,7 +107,7 @@ ui_head('Vendor bills', $u, 'vendorbills'); ?>
 
 <?php elseif ($view === 'bill' && ($b = (function () use ($db) { try { return vb_get($db, (int)($_GET['id'] ?? 0)); } catch (Throwable $e) { return null; } })()) && vb_sees($c, $b)):
     $fl = vb_files($db, [(int)$b['id']])[(int)$b['id']] ?? []; $mine = (int)$b['entered_by'] === $uid; $same = vb_same_period($db, $b); ?>
-<div class="card"><h2><?= h($b['ref']) ?> · <?= h(vb_title($b)) ?></h2><p><b><?= h(VB_STATUSES[$b['status']] ?? $b['status']) ?></b></p>
+<div class="card"><h2><?= h($b['ref']) ?> · <?= h(vb_title($b)) ?></h2><p><b><?= h(VB_STATUSES[$b['status']] ?? $b['status']) ?></b><?php if ($an = vb_appr_note($db, (int)$b['id'])): ?> <span class="muted"><?= h($an) ?></span><?php endif; ?></p>
 <table><tr><th>Branch</th><td><?= h($allBn[(int)$b['branch_id']] ?? '') ?></td></tr><tr><th>Amount</th><td><?= $m($b['amount']) ?></td></tr>
 <tr><th>Vendor bill / account no.</th><td><?= h($b['vendor_bill_no']) ?></td></tr><tr><th>Bill date · due</th><td><?= h((string)$b['bill_date']) ?> · <?= h((string)$b['due_date']) ?></td></tr>
 <tr><th>Where to pay</th><td><?= h($b['pay_to']) ?></td></tr><tr><th>Note</th><td><?= h($b['note']) ?><?= $b['no_bill'] ? '<br>No bill copy: ' . h($b['no_bill_why']) : '' ?></td></tr>
