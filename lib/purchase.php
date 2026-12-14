@@ -19,6 +19,7 @@ const PUR_DEFAULTS = [
     'po_days' => 3, 'reject_reasons' => "Dimension\nMaterial / grade\nDamaged in transit\nSurface finish\nWrong item\nShort / excess\nNo test certificate\nOther",
     'limit_value' => 25000, 'hod_value' => 10000, 'prefix_po' => 'PO', 'prefix_jw' => 'JW', 'prefix_pr' => 'PR', 'prefix_cmp' => 'CMP',
     'w_price' => 50, 'w_quality' => 20, 'w_delivery' => 20, 'w_payment' => 10, 'new_quality' => 70,
+    'pay_roles' => ['SUPERADMIN', 'ACCOUNTS'], 'sb_days' => 0, 'match_tol' => 1, 'pay_modes' => "Bank transfer\nCheque\nCash\nCard\nAdjusted (debit note)",
     'terms' => "Payment: 30 days from the invoice\nDelivery: within 15 days of this order\nFreight: delivered to our site, paid by the supplier\nMention this order number on the invoice and the delivery challan",
 ];
 
@@ -97,7 +98,7 @@ function pur_ord_step(array $o, int $uid, bool $approver, bool $ceo): array {
 function pur_settings(): array { $s = module_states()['purchase']['settings'] ?? []; return array_replace(PUR_DEFAULTS, array_intersect_key($s, PUR_DEFAULTS)); }
 function pur_settings_check(array $in, array $roles): array {
     $o = []; $e = [];
-    foreach (['buyer_roles', 'approver_roles', 'see_roles', 'recv_roles', 'qc_roles', 'dn_roles'] as $k) $o[$k] = array_values(array_intersect(array_keys($roles), (array)($in[$k] ?? [])));
+    foreach (['buyer_roles', 'approver_roles', 'see_roles', 'recv_roles', 'qc_roles', 'dn_roles', 'pay_roles'] as $k) $o[$k] = array_values(array_intersect(array_keys($roles), (array)($in[$k] ?? [])));
     if (!$o['buyer_roles']) $e[] = 'Pick at least one buyer role.';
     if (!$o['approver_roles']) $e[] = 'Pick at least one approver role.';
     foreach (['limit_value', 'hod_value'] as $k) $o[$k] = max(0, round((float)str_replace(',', '', (string)($in[$k] ?? 0)), 2));
@@ -107,6 +108,9 @@ function pur_settings_check(array $in, array $roles): array {
     $o['new_quality'] = max(0, min(100, (int)($in['new_quality'] ?? 70)));
     $o['terms'] = implode("\n", array_slice(crm_lines((string)($in['terms'] ?? '')), 0, 40));
     $o['po_days'] = max(1, min(60, (int)($in['po_days'] ?? 3)));
+    $o['sb_days'] = max(0, min(365, (int)($in['sb_days'] ?? 0)));
+    $o['match_tol'] = max(0, min(1000, round((float)str_replace(',', '', (string)($in['match_tol'] ?? 1)), 2)));
+    $o['pay_modes'] = implode("\n", array_slice(crm_lines((string)($in['pay_modes'] ?? '')), 0, 12)) ?: 'Bank transfer';
     $o['reject_reasons'] = implode("\n", array_slice(crm_lines((string)($in['reject_reasons'] ?? '')), 0, 30)) ?: 'Other';
     return [$o, $e];
 }
@@ -490,3 +494,4 @@ function pur_waiting(PDO $db, array $u): array {
     return ['reqs' => $reqs, 'orders' => $ords, 'vendors' => $vens];
 }
 require_once __DIR__ . '/purchase_grn.php';
+require_once __DIR__ . '/purchase_inv.php';

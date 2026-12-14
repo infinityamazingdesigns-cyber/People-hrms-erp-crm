@@ -75,6 +75,11 @@ A product for **any** organisation. Nothing in this repository may belong to one
   dormant with no matching rule. Approver = role holder covering the branch, or a delegation (role + branch, time-boxed, limit).
   Never the maker, never two steps by one person. Rules and delegations switched off with a reason; step log append-only; audit
   `appr_` chained. A new module joins with one `APPR_TYPES` line and the begin / cleared pair. Tests AP01–AP13.
+- **Purchase invoices** (`modules/purchase/` → Invoices & payments, `lib/purchase_inv.php`): vendor invoices booked against
+  issued order lines; 3-way match (order rate, accepted quantity incl. earlier invoices) is a flag, never a block; due date
+  from the vendor's credit days, a small-business vendor capped at setting `sb_days` (0 = none); payments by `pay_roles`,
+  never above the outstanding; cancel / void with a reason, nothing deleted. Approval matrix type `pur_invoice` holds payment
+  while a rule applies. Tests PI01–PI09.
 - **Shell, lists and dashboards** (`lib/ui.php`, `assets/shell.*`, `assets/tables.js`, `lib/dash.php`): one shell on every
   page — side menu (find, folding groups, icon rail), top bar (where you are, search, light / dark, account menu), phone
   dock; a module's own "for me" entry is never listed twice. Every list with 6+ rows gets find, column filters, sort,
