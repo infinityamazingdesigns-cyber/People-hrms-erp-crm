@@ -23,6 +23,7 @@ declare(strict_types=1);
 const APPR_TYPES = [
     'vendor_bill' => ['label' => 'Vendor bill', 'module' => 'vendorbills'],
     'claim'       => ['label' => 'Expense claim', 'module' => 'claims'],
+    'pur_invoice' => ['label' => 'Purchase invoice (payment)', 'module' => 'purchase'],
 ];
 const APPR_STATUS = ['open' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Rejected', 'returned' => 'Returned to the maker'];
 const APPR_STEPS_MAX = 5;

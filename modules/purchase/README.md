@@ -2,7 +2,7 @@
 
 **Key:** `purchase` · **Group:** ops · **Status:** Ready
 
-Requisitions, vendor master, comparisons, PO approval, goods received + QC, vendor scorecards.
+Requisitions, vendor master, comparisons, PO approval, goods received + QC, vendor invoices with 3-way match and payments, vendor scorecards.
 
 ## Access
 - Switched on by the Super Admin on **Admin → Modules**; needs Quotations (`quotes`), Stock & inventory (`stock`).
@@ -14,6 +14,7 @@ Requisitions, vendor master, comparisons, PO approval, goods received + QC, vend
 - `lib/purchase.php`
 - `lib/purchase_docs.php`
 - `lib/purchase_pipeline.php`
+- `lib/purchase_bills.php`
 
 ## Porting rules
 1. Take the logic, never the data: no names, employee codes, phone numbers, emails, addresses, amounts, GSTIN / PAN / ID numbers, bank details or company wording.

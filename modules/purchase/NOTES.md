@@ -40,3 +40,13 @@
 ## Left out / next
 - Pipeline board, writing KRA figures into the performance module, item master / drawings, month-end stock checklist.
 - Zoho Sheet link, data pack import, emailing orders to vendors with a private link, vendor documents and GST portal reading.
+
+## Vendor invoices, 3-way match and payments (ported 2026-12-14)
+From the reference build's `lib/purchase_bills.php`. Rules in `lib/purchase_inv.php`, tables in `db/migrations/0062_purchase_invoices.sql`.
+- An invoice is booked against **issued order lines** of one vendor and one branch (number unique per vendor).
+- **Match** per line: invoice rate vs order rate (allowance `match_tol`), invoiced quantity plus earlier invoices of that line vs the quantity the quality check accepted. States: matched / rate differs / over the accepted quantity / both / waiting for receipt or check. A flag, never a block.
+- **Due date** = invoice date + the vendor's credit days. The reference build's fixed 45-day MSME rule became the setting **`sb_days`** (0 = no cap, the default): a vendor with "small business" set is paid within that many days whatever its terms.
+- **Payments** (`pay_roles`, default Super Admin + Accounts): never above the outstanding, a reference unless cash / adjustment, modes from the `pay_modes` setting. Full payment closes the invoice; voiding (reason) reopens it. Cancel only before any payment.
+- **Approval matrix**: type `pur_invoice`. With a matching rule, payment waits until its approvers clear the invoice; with none, nothing changes.
+- Waiting list card and "overdue" count on the tab; audit `pur_inv_*` (chained `pur_`). Nothing is deleted.
+- Not ported: the reference build's tax-registration split (comes from the country rule pack through `qt_parts()` as for orders). Feeding invoices into Finance is a later step.
