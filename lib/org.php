@@ -16,7 +16,8 @@ const ORG_DEFAULTS = [
     'date_format' => 'd M Y',
     'color_primary' => '#13265C',
     'color_accent' => '#F2B705',
-    'web_theme' => 'brand',          // new look's default colour theme (ORG_THEMES); each login may pick its own
+    'web_theme' => 'brand',
+    'web_home' => 'auto',            // new look's Home screen: auto (by role) / cockpit / myday / simple; each login may pick its own          // new look's default colour theme (ORG_THEMES); each login may pick its own
     'logo' => '',                    // data: URL of the uploaded logo (PNG / SVG / WebP, ≤ 300 KB)
     'support_email' => '',
     'privacy_contact' => '',          // shown on the privacy notice; blank = the HR support email
@@ -48,6 +49,7 @@ const ORG_FIELDS = [
     'date_format' => ['label' => 'Date format', 'choices' => ['d M Y' => '07 Nov 2026', 'd/m/Y' => '07/11/2026', 'Y-m-d' => '2026-11-07', 'm/d/Y' => '11/07/2026']],
     'color_primary' => ['label' => 'Primary colour', 'color' => true],
     'color_accent' => ['label' => 'Accent colour', 'color' => true],
+    'web_home' => ['label' => 'New look: Home screen', 'choices' => ['auto' => 'By role (cockpit for leaders, My day for everyone else)', 'cockpit' => 'Cockpit for everyone', 'myday' => 'My day for everyone', 'simple' => 'Simple module list']],
     'web_theme' => ['label' => 'New look: default colour theme', 'choices' => ['brand' => 'Organisation colours', 'green' => 'Green', 'navy' => 'Navy', 'teal' => 'Teal', 'maroon' => 'Maroon', 'purple' => 'Purple', 'orange' => 'Orange']],
     'support_email' => ['label' => 'HR support email', 'email' => true, 'max' => 160],
     'privacy_contact' => ['label' => 'Privacy contact email (privacy notice; blank = HR support email)', 'email' => true, 'max' => 160],

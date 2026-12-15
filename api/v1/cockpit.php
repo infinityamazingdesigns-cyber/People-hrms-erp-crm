@@ -1,6 +1,7 @@
 <?php
 // Web front end: the cockpit Home (lib/cockpit.php). Every signed-in login; each part behind the rule that already governs it.
-//  GET ?p=today|7d|month|lmonth|quarter|fy -> {index, scores, alerts, totals, brief, cards, period, parts}
+//  GET ?p=today|7d|month|lmonth|quarter|fy -> {index, scores, alerts, totals, brief, cards, period, parts, myday, auto}
+// myday = the login's own day (hm_payload: own punches, tasks, requests, notices) — for every login.
 declare(strict_types=1);
 require __DIR__ . '/../../lib/bootstrap.php';
 require_once WN_ROOT . '/lib/api.php';
@@ -11,8 +12,9 @@ $u = require_login(true);
 session_write_close();
 $db = pdo(); $today = date('Y-m-d'); $uid = (int)$u['id'];
 
-$waiting = [];
-try { $waiting = hm_waiting($db, $u); } catch (Throwable $e) { error_log('cockpit waiting: ' . $e->getMessage()); }
+$hm = [];
+try { $hm = hm_payload($db, $u, $today); } catch (Throwable $e) { error_log('cockpit my day: ' . $e->getMessage()); }
+$waiting = (array)($hm['waiting'] ?? []);
 
 $P = null;
 if (module_allowed($u, 'mis')) {
@@ -49,4 +51,6 @@ api_out([
     'cards'  => $cards,
     'period' => $period,
     'parts'  => ['health' => $P !== null, 'cards' => module_allowed($u, 'dash')],
+    'myday'  => ck_myday($hm),
+    'auto'   => ck_auto_home((array)$u['roles'], module_allowed($u, 'mis')),
 ]);

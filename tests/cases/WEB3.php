@@ -14,3 +14,7 @@ t('WEB21 saved look keeps only known theme / mode', wa_pref_clean(['theme' => 'g
 $pf = file_get_contents(WN_ROOT . '/api/v1/prefs.php'); $me = file_get_contents(WN_ROOT . '/api/v1/me.php');
 t('WEB22 prefs API: POST + CSRF, own login only; a preview never reads a real login\'s pick', str_contains($pf, "api_start('POST')") && str_contains($pf, 'api_input()')
     && str_contains($pf, "wa_pref_set(pdo(), (int)\$u['id']") && str_contains($me, "empty(\$u['preview']) ? wa_pref_get("));
+t('WEB28 Home screen choice: login pick, else organisation default (auto); unknown values dropped', wa_theme('brand', [], '#112233', '#445566')['home'] === 'auto'
+    && wa_theme('brand', [], '#112233', '#445566', 'myday')['home'] === 'myday' && wa_theme('brand', ['home' => 'simple'], '#112233', '#445566', 'myday')['home'] === 'simple'
+    && wa_theme('brand', [], '#112233', '#445566', 'bogus')['home'] === 'auto' && wa_pref_clean(['home' => 'cockpit', 'x' => 1]) === ['home' => 'cockpit'] && wa_pref_clean(['home' => 'nope']) === []
+    && array_keys(ORG_FIELDS['web_home']['choices']) === WA_HOMES);
