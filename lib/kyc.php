@@ -229,7 +229,7 @@ function kyc_withdraw(PDO $db, array $u, int $id): bool {
 function kyc_waiting(PDO $db, array $u): array {
     $out = [];
     foreach ($db->query("SELECT c.*, e.name FROM employee_kyc_change c LEFT JOIN employee e ON e.code = c.emp_code WHERE c.status = 'hr' ORDER BY c.id") as $r) {
-        if ((int)$r['user_id'] === (int)$u['id'] || strcasecmp($r['emp_code'], (string)($u['emp_code'] ?? '')) === 0) continue;
+        if ((int)$r['user_id'] === (int)$u['id'] || (int)($r['sent_by'] ?? 0) === (int)$u['id'] || strcasecmp($r['emp_code'], (string)($u['emp_code'] ?? '')) === 0) continue;
         if (!emp_in_scope($u, ['branch_id' => $r['branch_id']])) continue;
         $out[] = $r;
     }
@@ -252,6 +252,7 @@ function kyc_decide(PDO $db, array $u, int $id, array $accept, string $note): st
         $r = $s->fetch();
         if (!$r) throw new RuntimeException('Change not found.');
         if ((int)$r['user_id'] === (int)$u['id'] || strcasecmp($r['emp_code'], (string)($u['emp_code'] ?? '')) === 0) throw new RuntimeException('You cannot verify your own KYC.');
+        if ((int)($r['sent_by'] ?? 0) === (int)$u['id']) throw new RuntimeException('You brought these details in from a file — another person on the HR desk verifies them.');
         if (!emp_in_scope($u, ['branch_id' => $r['branch_id']])) throw new RuntimeException('This person is outside your branches.');
         if ($r['status'] !== 'hr') throw new RuntimeException('This change is already decided.');
         $vals = json_decode(unseal((string)$r['box']), true) ?: [];

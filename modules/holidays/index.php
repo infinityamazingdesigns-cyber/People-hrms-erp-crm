@@ -97,7 +97,7 @@ $brCheck = fn(array $sel) => implode('', array_map(fn($b) => '<label class="tick
   <div class="grid"><label>From <input type="date" name="from" required></label><label>To (for several days) <input type="date" name="to"></label>
   <label>Name <input name="name" required maxlength="80"></label><label>Kind <select name="kind"><?php foreach (HOL_KINDS as $k => $l): ?><option value="<?= $k ?>"><?= $l ?></option><?php endforeach; ?></select></label></div>
   <p>Branches (none ticked = every branch):<br><?= $brCheck([]) ?></p><button class="btn sm">Add</button></form>
-<section class="card"><h2>Import & copy</h2>
+<section class="card" id="import"><h2>Import & copy</h2>
   <form method="post" enctype="multipart/form-data" class="row"><?= csrf_field() ?><input type="hidden" name="a" value="check">
     <input type="file" name="file" accept=".csv" required aria-label="File"><button class="btn sm">Check file</button></form>
   <p class="muted">CSV columns: Date, To (optional), Holiday, Branch (names, comma separated, or "All"), Type. Check writes nothing.</p>

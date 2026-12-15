@@ -45,7 +45,7 @@ if ($view === 'hr'):
     if (!$waiting): ?><section class="card"><p>Nothing waiting.</p></section><?php endif;
     foreach ($waiting as $r): $vals = kyc_change_full($db, $u, $r); $rec = kyc_record($db, $r['emp_code']); $docs = kyc_docs($db, $r['emp_code']); ?>
 <form method="post" class="card"><?= csrf_field() ?><input type="hidden" name="a" value="decide"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-  <h2><?= h(($r['name'] ?? '') . ' · ' . $r['emp_code']) ?> <small class="muted">sent <?= h($r['created_at']) ?></small></h2>
+  <h2><?= h(($r['name'] ?? '') . ' · ' . $r['emp_code']) ?> <small class="muted">sent <?= h($r['created_at']) ?><?= !empty($r['sent_by']) ? ' · brought in from a file by HR' : '' ?></small></h2>
   <?php if ($vals): ?><table><thead><tr><th>Verify</th><th>Detail</th><th>On file</th><th>New (full)</th></tr></thead><tbody>
   <?php foreach ($vals as $k => $v): ?><tr><td><input type="checkbox" name="accept[]" value="<?= h($k) ?>" checked></td><td><?= h(kyc_label($k, $country)) ?></td>
     <td><?= h($rec['hints'][$k] ?? '—') ?><?= isset($rec['verified'][$k]) ? ' <span class="pill on">verified</span>' : '' ?></td><td><b><code><?= h($v) ?></code></b></td></tr><?php endforeach; ?>

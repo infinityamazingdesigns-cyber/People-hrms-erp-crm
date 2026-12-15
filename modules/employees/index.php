@@ -211,7 +211,7 @@ ui_head('Employee master', $u, 'employees');
     <select name="d" aria-label="Department"><option value="">All departments</option><?php foreach ($depts as $d): ?><option<?= $fd === $d ? ' selected' : '' ?>><?= h($d) ?></option><?php endforeach; ?></select>
     <select name="s" aria-label="Status"><?php foreach (['roll' => 'On the roll', 'notice' => 'On notice', 'left' => 'Left', 'all' => 'Everyone'] + ($canEdit ? ['off' => 'Switched off'] : []) as $k => $l): ?><option value="<?= $k ?>"<?= $fs === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
     <button class="btn sm">Show</button>
-    <?php if ($canEdit): ?><a class="btn sm" href="?new=1">+ New employee</a><a class="btn sm ghost" href="?import=1">Import</a><?php endif; ?>
+    <?php if ($canEdit): ?><a class="btn sm" href="?new=1">+ New employee</a><a class="btn sm ghost" href="?import=1">Import</a><a class="btn sm ghost" href="../../admin/data_import.php">Bring in all data</a><?php endif; ?>
     <a class="btn sm ghost" href="?csv=1">Download CSV</a>
   </form>
   <table><thead><tr><th>Code</th><th>Name</th><th>Designation</th><th>Department</th><th>Branch</th><th>Joined</th><th>Status</th></tr></thead><tbody>
