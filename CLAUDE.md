@@ -34,7 +34,8 @@ A product for **any** organisation. Nothing in this repository may belong to one
   and CV — never pay, panel feedback or other candidates), `modules/biometric/iclock.php` (machine push, only for a
   registered serial; attendance lines only; the one page exempt from the HTTPS redirect) and `modules/biometric/punch.php`
   (punches by API key, kept only as a hash) and `modules/marketing/lead.php` (website-form leads by key, kept only as a
-  hash; number / mail / name / campaign only, never message text) and `modules/inbox/wa_hook.php` (WhatsApp Business
+  hash; number / mail / name / campaign only, never message text) and `modules/celebrate/greet.php` (a celebration card by
+  private link, only its hash kept; the card and the wishes HR lets show — first names only) and `modules/inbox/wa_hook.php` (WhatsApp Business
   webhook: GET answers only a login's own verify token, POST only when signed with a connected login's app secret;
   throttled; filed under the login whose number Meta names).
 - Every page under `modules/` calls one of the gates first (test GT01).
@@ -100,6 +101,10 @@ A product for **any** organisation. Nothing in this repository may belong to one
 - **Stationery requests** (`modules/stationery/`, `lib/stationery.php`): own request → approver role, or the Approval matrix
   (type `stationery`, decision reflected back while pending) → store issues per line. Nobody decides / issues their own.
   Audit `stn_` chained. Tests STN01–STN05.
+- **Celebration cards** (`modules/celebrate/`, `lib/celebrate.php`, `assets/celebrate.js`): birthdays / work anniversaries coming
+  up (birthdays never show a year or age); card designed and drawn in the browser, downloaded there — no picture kept; one live
+  card per person + occasion + year; private links (hash only, end, withdraw, view count); colleagues' wishes (one each, never
+  on their own card, flagged words wait for HR). Nothing deleted. Tests CEL01–CEL09.
 - **Documents before the offer** (Candidate portal, `lib/cand_docs.php`): HR asks a candidate for documents (new link,
   emailed when email is on); the candidate uploads per item, may say "does not apply" where allowed, types bank details
   (sealed, masked hint), sends to HR once every required item is there; HR verifies or asks again. Verified files copy

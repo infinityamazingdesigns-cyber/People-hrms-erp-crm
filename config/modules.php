@@ -212,6 +212,10 @@ return [
         'ref' => ['office_reg.php', 'lib/office_reg.php']],
 
     /* ---------------- Communication ---------------- */
+    'celebrate' => ['name' => 'Celebration cards', 'group' => 'comms', 'needs' => ['employees'], 'status' => 'built', 'self' => ['Write wishes', 'modules/celebrate/wishes.php', 'Add your wish to a colleague\'s birthday or work anniversary card.'],
+        'about' => 'Birthday, work anniversary and other cards: coming-up list, designs, openings, effects, message, download as a picture (made in the browser), private share links, colleagues\' wishes.',
+        'roles' => ['SUPERADMIN', 'HRMANAGER', 'HROPS', 'CEO'], 'entry' => 'modules/celebrate/',
+        'ref' => ['bday_card.php', 'lib/celebration.php', 'assets/cs_core.js', 'greet.php', 'celebrate.php']],
     'board' => ['name' => 'Announcement board', 'group' => 'comms', 'status' => 'built',
         'about' => 'Announcements, pictures, birthdays, who is on leave, holidays, daily challenge.',
         'roles' => ['EMPLOYEE', 'MANAGER', 'HRMANAGER', 'SUPERADMIN', 'CEO'], 'entry' => 'modules/board/',

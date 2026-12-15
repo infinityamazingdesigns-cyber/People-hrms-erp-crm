@@ -1,0 +1,23 @@
+/* Celebration cards — the card stage, openings and wishes. */
+.cel-stage{max-width:440px}
+.cel-card{position:relative;width:100%;aspect-ratio:1080/1350;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);perspective:1200px}
+.cel-card canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cel-fx{pointer-events:none}
+.cel-bar{margin-top:10px;flex-wrap:wrap;gap:6px}
+.cel-wishes{margin-top:12px;display:grid;gap:6px}
+.cel-wish{background:var(--card,#fff);border:1px solid var(--line,#e3e6ee);border-radius:10px;padding:8px 10px;font-size:14px}
+.cel-o-fold{animation:celFold 1s cubic-bezier(.2,.8,.2,1) both;transform-origin:left center}
+.cel-o-flip{animation:celFlip .9s ease both}
+.cel-o-zoom{animation:celZoom .8s cubic-bezier(.2,.8,.2,1) both}
+.cel-o-slide{animation:celSlide .8s cubic-bezier(.2,.8,.2,1) both}
+.cel-o-fade{animation:celFade 1s ease both}
+@keyframes celFold{from{transform:rotateY(-80deg);opacity:.2}to{transform:none;opacity:1}}
+@keyframes celFlip{from{transform:rotateY(180deg)}to{transform:none}}
+@keyframes celZoom{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes celSlide{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes celFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cel-card{animation:none!important}}
+.cel-studio{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:16px;align-items:start}
+@media (max-width:900px){.cel-studio{grid-template-columns:1fr}}
+.cel-public{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 12px;background:#f3f4f7}
+.cel-public .cel-stage{width:100%}

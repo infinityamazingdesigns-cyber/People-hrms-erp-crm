@@ -2,7 +2,7 @@
 
 Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
-**65 modules** — 65 ready · 0 porting · 0 planned
+**66 modules** — 66 ready · 0 porting · 0 planned
 
 ## For me
 
@@ -95,6 +95,7 @@ Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
 | Module | What it does | Needs | Default roles | Status |
 |---|---|---|---|---|
+| **Celebration cards** `celebrate` | Birthday, work anniversary and other cards: coming-up list, designs, openings, effects, message, download as a picture (made in the browser), private share links, colleagues' wishes. | employees | Super Admin, HR Manager, HR Operations, CEO / Director | Ready |
 | **Announcement board** `board` | Announcements, pictures, birthdays, who is on leave, holidays, daily challenge. | — | Employee, Manager, HR Manager, Super Admin, CEO / Director | Ready |
 | **Team chat** `talk` | One-to-one and group chat, files, read receipts, admin policies; nobody reads chats they are not in. | — | Employee, Manager, HR Manager, Super Admin, CEO / Director | Ready |
 | **Video meetings** `meet` | Browser-to-browser video, screen share, waiting room, transcript, minutes. | talk | Employee, Manager, HR Manager, Super Admin, CEO / Director | Ready |
