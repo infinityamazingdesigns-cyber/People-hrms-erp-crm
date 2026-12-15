@@ -2,7 +2,7 @@
 
 Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
-**63 modules** — 63 ready · 0 porting · 0 planned
+**65 modules** — 65 ready · 0 porting · 0 planned
 
 ## For me
 
@@ -87,6 +87,8 @@ Generated from `config/modules.php` by `php tools/gen_docs.php`.
 | Module | What it does | Needs | Default roles | Status |
 |---|---|---|---|---|
 | **Asset register** `assets` | Laptops, phones, SIMs, office assets; allot / return; no deletion; yearly audit; IT accounts. | employees | Super Admin, HR Manager, IT Admin | Ready |
+| **Uniform, PPE & quarters** `uniform` | Uniform, safety gear, bags and diaries by item + size + branch: stock from the ledger, issue / return slips on whose instruction, confirmation, next set due, leavers still holding; staff quarters rooms and beds. | employees | Super Admin, HR Manager, HR Operations, Store, CEO / Director | Ready |
+| **Stationery requests** `stationery` | Employees ask for stationery; an approver (or the Approval matrix, type "Stationery request") decides; the store issues what was given per line. Register + CSV. | employees | Super Admin, HR Manager, HR Operations, Store, CEO / Director | Ready |
 | **Office registers** `officereg` | Counted property each branch holds, and the office library: books, copies, lending and history. | employees | Super Admin, HR Manager | Ready |
 
 ## Communication

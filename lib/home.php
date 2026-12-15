@@ -62,6 +62,8 @@ function hm_waiting(PDO $db, array $u): array {
     $try('finance', 'fin_more', fn() => [['Vouchers to approve', fin_waiting($db, $u), 'modules/finance/index.php?v=vouchers'], ['Records to bring into the books', fin_feed_waiting($db, $u), 'modules/finance/index.php?v=feeds']]);
     $try('approvals', 'approvals', fn() => [['Approvals waiting for you', appr_waiting($db, $u), 'modules/approvals/index.php']], true);
     $try('courier', 'courier', fn() => [['Couriers waiting for you at reception', cour_waiting_mine($db, $u)['n'], 'modules/courier/mine.php']], true);
+    $try('uniform', 'uniform', fn() => [['Uniform / PPE / bed entries to confirm', unf_waiting($db, $u), 'modules/uniform/index.php?view=confirm']]);
+    $try('stationery', 'stationery', function () use ($db, $u) { $w = stn_waiting($db, $u); return [['Stationery requests to approve', $w['approve'], 'modules/stationery/index.php'], ['Stationery to issue', $w['issue'], 'modules/stationery/index.php']]; });
     $try('candidates', 'cand_docs', fn() => cand_can($u) ? [['Candidate documents to check', cd_waiting($db), 'modules/candidates/index.php']] : []);
     $try('tasks', 'tasks', function () use ($db, $u) { $l = tk_lists($db, $u); return [['Tasks to approve', count($l['approve']), 'modules/tasks/index.php?view=given']]; });
     return hm_waiting_clean($L);

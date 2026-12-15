@@ -92,6 +92,14 @@ A product for **any** organisation. Nothing in this repository may belong to one
   database, bytes removed after `keep_months` (rows stay). My couriers = own parcels only; "Courier received" spoken by the
   browser (`assets/courier-say.js`, count + id only). Never the delivery person's photo / ID / phone, never charges. Audit
   `cour_` chained. Tests CO01–CO09.
+- **Uniform, PPE & quarters** (`modules/uniform/`, `lib/uniform.php`): items by item + size + branch; stock is the sum of the
+  ledger (`unf_move.delta`), never stored; issue / return on numbered slips, never above stock or above what the person
+  holds; every movement and bed names on whose instruction; entries confirmed by a confirm-role holder (never their own);
+  wrong lines reversed, never deleted; next set due, leavers still holding; quarters rooms and beds (one bed a person,
+  never over the beds). My kit & room = own only. Audit `unf_` chained. Tests UN01–UN09.
+- **Stationery requests** (`modules/stationery/`, `lib/stationery.php`): own request → approver role, or the Approval matrix
+  (type `stationery`, decision reflected back while pending) → store issues per line. Nobody decides / issues their own.
+  Audit `stn_` chained. Tests STN01–STN05.
 - **Documents before the offer** (Candidate portal, `lib/cand_docs.php`): HR asks a candidate for documents (new link,
   emailed when email is on); the candidate uploads per item, may say "does not apply" where allowed, types bank details
   (sealed, masked hint), sends to HR once every required item is there; HR verifies or asks again. Verified files copy
