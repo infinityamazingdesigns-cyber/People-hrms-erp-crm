@@ -30,6 +30,8 @@ require_once __DIR__ . '/migrate.php';
 require_once __DIR__ . '/ui.php';
 require_once __DIR__ . '/view_as.php';
 
+if (wn_installed() && !isset($GLOBALS['WN_TEST_PDO'])) { try { pdo(); } catch (Throwable $e) {} }
+
 if (PHP_SAPI !== 'cli') {
     send_security_headers();
     if (!wn_installed() && basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) !== 'install.php') {
@@ -44,7 +46,33 @@ function pdo(): PDO {
     $p = new PDO('mysql:host=' . cfg('db_host', 'localhost') . ';dbname=' . cfg('db_name') . ';charset=utf8mb4',
         (string)cfg('db_user'), (string)cfg('db_pass'),
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    wn_tz_apply($p);
     return $p;
+}
+
+/* ---------- Time zone: one clock for the whole site ---------- */
+
+/** A recognised time zone name, else UTC. Pure. */
+function wn_tz_name(?string $v): string {
+    $v = trim((string)$v);
+    return $v !== '' && in_array($v, timezone_identifiers_list(), true) ? $v : 'UTC';
+}
+/** The zone's offset from UTC at a moment, as MySQL wants it, e.g. "-04:00". Pure. */
+function wn_tz_offset(string $tz, ?int $at = null): string {
+    $s = (new DateTimeImmutable('@' . ($at ?? time())))->setTimezone(new DateTimeZone(wn_tz_name($tz)))->getOffset();
+    return ($s < 0 ? '-' : '+') . sprintf('%02d:%02d', intdiv(abs($s), 3600), intdiv(abs($s) % 3600, 60));
+}
+/**
+ * The organisation's time zone (Admin → Organisation, default ORG_DEFAULTS) becomes PHP's clock and the database
+ * session's clock, so date(), strtotime(), NOW() and CURDATE() all read local time. Code that already converts with
+ * an explicit DateTimeZone keeps working (it never added offsets by hand). Never throws.
+ */
+function wn_tz_apply(PDO $p): string {
+    try { $v = $p->query("SELECT v FROM org_setting WHERE k = 'timezone'")->fetchColumn(); } catch (Throwable $e) { $v = false; }
+    $tz = wn_tz_name($v === false || $v === null ? (string)ORG_DEFAULTS['timezone'] : (string)$v);
+    date_default_timezone_set($tz);
+    try { $p->exec("SET time_zone = '" . wn_tz_offset($tz) . "'"); } catch (Throwable $e) {}
+    return $tz;
 }
 
 /** Relative path from the running script back to the site root ("" or "../"). */

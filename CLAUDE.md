@@ -156,6 +156,8 @@ A product for **any** organisation. Nothing in this repository may belong to one
 
 ## Organisation values come from settings
 - Company name, logo, colours, country, time zone, currency, year start → `org()`.
+- **One clock:** `org('timezone')` is PHP's clock and the database session's (`wn_tz_apply()` on every connection, again on a
+  change), so `date()`, `strtotime()`, `NOW()` and `CURDATE()` are local time. Never add an offset by hand. Test TZ01–TZ04.
 - Branches (with other spellings) → `branches()`, `branch_label()`. Never type a branch, state or city in code.
 - Country rules (social security, provident fund, tax slabs, professional tax, leave law) → rule packs
   (`docs/RULE_PACKS.md`), chosen by `org('country')` and the branch's `state`.
