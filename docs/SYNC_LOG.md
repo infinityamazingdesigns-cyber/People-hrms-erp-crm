@@ -78,3 +78,4 @@
 | 2026-12-15 | Candidate documents before the offer (ask, upload, bank, verify, copy to KYC) | lib/candidate_docs.php, candidate.php, candidates.php | labels from the country KYC pack; default list + file size → settings |
 | 2026-12-15 | Uniform, PPE & quarters (stock ledger, slips, instruction, confirmation, quarters) + Stationery requests (approval matrix) | app/app.html vUnif, lib/uniform_access.php, lib/stationery.php, my_stationery.php | per-login rights → role settings; Excel imports not ported |
 | 2026-12-15 | Celebration cards (coming up, studio, download, private links, wishes) | bday_card.php, lib/celebration.php, assets/cs_core.js, greet.php, celebrate.php | photos, music, video/GIF, approval, AI wording not ported |
+| 2026-12-15 | Inbox WhatsApp chat screen (live chats, ticks, media on open, templates, quick replies, who is this) | — (new in WorkNest) | per login; nothing stored but message text and Meta's media id |

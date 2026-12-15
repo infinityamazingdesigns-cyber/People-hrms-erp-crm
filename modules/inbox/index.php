@@ -6,6 +6,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../../lib/bootstrap.php';
 require_once WN_ROOT . '/lib/inbox.php';
+require_once WN_ROOT . '/lib/inbox_wa.php';
 
 $u = module_require('inbox');
 $db = pdo();
@@ -55,6 +56,34 @@ if (isset($_GET['connect'])) {
 
 /* ---- live check (WhatsApp) ---- */
 if (isset($_GET['fp'])) { header('Content-Type: application/json'); echo json_encode(['fp' => ib_wa_fp($db)]); exit; }
+
+/* ---- WhatsApp chat screen (JSON for assets/inbox-wa.js, and media opened from Meta — never kept) ---- */
+if (isset($_GET['wa'])) {
+    $w = (string)$_GET['wa'];
+    if ($w === 'media') {
+        try {
+            [$bytes, $mime, $fn] = ib_wa_media_get($db, (int)($_GET['id'] ?? 0));
+            $fn = preg_replace('/[^A-Za-z0-9._ -]+/', '_', $fn) ?: 'file';
+            header('Content-Type: ' . (ib_wa_inline($mime) ? $mime : 'application/octet-stream')); header('X-Content-Type-Options: nosniff');
+            header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+            header('Content-Disposition: ' . (ib_wa_inline($mime) && !isset($_GET['dl']) ? 'inline' : 'attachment') . '; filename="' . $fn . '"');
+            header('Cache-Control: private, no-store'); echo $bytes;
+        } catch (Throwable $e) { http_response_code(404); header('Content-Type: text/plain; charset=utf-8'); echo $e->getMessage(); }
+        exit;
+    }
+    header('Content-Type: application/json'); header('Cache-Control: no-store');
+    try {
+        $out = match ($w) {
+            'chats' => ['chats' => ib_wa_chat_list($db), 'fp' => ib_wa_fp($db)],
+            'thread' => ib_wa_thread_view($db, (string)($_GET['p'] ?? '')) + ['who' => ib_wa_who($db, $u, (string)($_GET['p'] ?? ''))],
+            'tpls' => ['tpls' => ib_wa_templates($db, null, isset($_GET['fresh']))],
+            'quick' => ['quick' => ib_wa_quick_list($db)],
+            default => throw new RuntimeException('Unknown'),
+        };
+        echo json_encode($out);
+    } catch (Throwable $e) { http_response_code(400); echo json_encode(['error' => $e->getMessage()]); }
+    exit;
+}
 
 /* ---- actions ---- */
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -133,7 +162,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($text === '') throw new RuntimeException('Type a message');
                 ib_cliq_post($db, (string)($_POST['chat'] ?? ''), mb_substr($text, 0, 4000), $uid); $flash('Sent.'); break;
             case 'wa_send':
-                ib_wa_send($db, (string)($_POST['peer'] ?? ''), (string)($_POST['text'] ?? ''), $uid); $flash('Sent.'); break;
+                ib_wa_send($db, (string)($_POST['peer'] ?? ''), (string)($_POST['text'] ?? ''), $uid);
+                if ($ajax) { header('Content-Type: application/json'); echo '{"ok":true}'; exit; }
+                $flash('Sent.'); break;
+            case 'wa_tpl':
+                ib_wa_send_tpl($db, (string)($_POST['peer'] ?? ''), (string)($_POST['name'] ?? ''), (string)($_POST['lang'] ?? ''), (array)($_POST['vals'] ?? []), $uid);
+                if ($ajax) { header('Content-Type: application/json'); echo '{"ok":true}'; exit; }
+                $flash('Template sent.'); break;
+            case 'wa_quick_save':
+                ib_wa_quick_save($db, (int)($_POST['id'] ?? 0), (string)($_POST['shortcut'] ?? ''), (string)($_POST['text'] ?? ''));
+                if ($ajax) { header('Content-Type: application/json'); echo json_encode(['ok' => true, 'quick' => ib_wa_quick_list($db)]); exit; }
+                $flash('Quick reply saved.'); break;
+            case 'wa_quick_off':
+                ib_wa_quick_off($db, (int)($_POST['id'] ?? 0));
+                if ($ajax) { header('Content-Type: application/json'); echo json_encode(['ok' => true, 'quick' => ib_wa_quick_list($db)]); exit; }
+                $flash('Quick reply removed.'); break;
             default: throw new RuntimeException('Unknown action');
         }
     } catch (Throwable $e) {
@@ -306,49 +349,24 @@ elseif ($V === 'cliq'):
 </div>
 <?php }
 
-/* ================= WhatsApp ================= */
+/* ================= WhatsApp (chat screen drawn by assets/inbox-wa.js) ================= */
 elseif ($V === 'wa'):
-    $chats = ib_wa_chats($db);
-    if (!$W['connected'] && !$chats) { $notOn('WhatsApp Business'); }
-    else {
-        $peer = ib_wa_num((string)($_GET['p'] ?? '')); $thread = $peer !== '' ? ib_wa_thread($db, $peer) : [];
-        $pname = ''; foreach ($chats as $c) if ($c['peer'] === $peer) $pname = $c['name'];
-        $open = $thread && ib_wa_open($thread); ?>
-<div class="ib-split<?= $peer !== '' ? ' has-open' : '' ?>">
-  <section class="ib-card ib-list" aria-label="Chats">
-    <div class="ib-src"><span style="font-size:12px;color:var(--p-muted)"><?= $h(trim(($W['info']['name'] ?? '') . ' ' . ($W['info']['number'] ?? ''))) ?></span></div>
-    <?php if (!$chats): ?><div class="ib-empty">No messages yet. New ones arrive here as customers write.</div><?php endif; ?>
-    <?php foreach ($chats as $c): ?>
-      <a class="ib-row<?= $c['unread'] ? ' unread' : '' ?><?= $c['peer'] === $peer ? ' on' : '' ?>" href="index.php?v=wa&amp;p=<?= $h($c['peer']) ?>">
-        <span class="t"><span><?= $h($c['name'] !== '' ? $c['name'] . ' · +' . $c['peer'] : '+' . $c['peer']) ?></span><time><?= $t($c['last']) ?></time></span>
-        <span class="s"><?= $h($c['body']) ?></span></a>
-    <?php endforeach; ?>
-  </section>
-  <section class="ib-card ib-read" aria-label="Chat">
-    <?php if ($peer === ''): ?><div class="ib-empty"><p>Pick a chat.</p></div>
-    <?php else: ?>
-      <header><a class="ib-btn ghost" href="index.php?v=wa" style="float:right;padding:5px 12px">Back</a>
-        <h2><?= $h($pname !== '' ? $pname : '+' . $peer) ?></h2><p>+<?= $h($peer) ?></p></header>
-      <div class="ib-chat" id="ibChat"><?php foreach ($thread as $m): ?>
-        <div class="ib-b<?= $m['dir'] === 'out' ? ' out' : '' ?>"><?= $h($m['body']) ?><small><?= $h(date('j M, H:i', (int)$m['ts'])) ?><?= $m['dir'] === 'out' && $m['src'] === 'app' ? ' · from the app' : '' ?><?= $m['dir'] === 'out' && $m['status'] !== '' ? ' · ' . $h($m['status']) : '' ?></small></div>
-      <?php endforeach; ?></div>
-      <?php if (!$W['connected']): ?><div class="ib-note">WhatsApp is not connected — replies are off.</div>
-      <?php elseif (!$open): ?><div class="ib-note">More than 24 hours since this customer last wrote. Meta allows only a template now — reply from the WhatsApp Business app.</div>
-      <?php else: ?>
-      <form class="ib-compose" method="post">
-        <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="wa_send"><input type="hidden" name="peer" value="<?= $h($peer) ?>">
-        <input type="hidden" name="back" value="<?= $h('v=wa&p=' . $peer) ?>">
-        <textarea name="text" maxlength="4096" placeholder="Message" required></textarea><button class="ib-btn">Send</button>
-      </form>
-      <?php endif; ?>
-    <?php endif; ?>
+    if (!$W['connected'] && !ib_wa_chats($db)) { $notOn('WhatsApp Business'); }
+    else { ?>
+<link rel="stylesheet" href="<?= $h(wn_base()) ?>assets/inbox-wa.css?v=<?= $h(WN_VERSION) ?>">
+<div class="wa-app" id="waApp" data-csrf="<?= $h($csrf) ?>" data-on="<?= $W['connected'] ? '1' : '0' ?>" data-stage="<?= is_stage() ? '1' : '0' ?>"
+     data-me="<?= $h(trim(($W['info']['name'] ?? '') . ' ' . ($W['info']['number'] ?? ''))) ?>" data-open="<?= $h(ib_wa_num((string)($_GET['p'] ?? ''))) ?>">
+  <aside class="wa-side" aria-label="Chats">
+    <div class="wa-me"><b>WhatsApp</b><span id="waMe"></span><button type="button" class="wa-ic" id="waQuickBtn" title="Quick replies">/ Quick replies</button></div>
+    <input class="wa-find" id="waFind" type="search" placeholder="Search or start a chat" aria-label="Search chats">
+    <div class="wa-list" id="waList" role="list"><div class="wa-empty">Loading…</div></div>
+  </aside>
+  <section class="wa-main" id="waMain" aria-label="Chat">
+    <div class="wa-empty wa-pick"><p>Pick a chat on the left.</p><p class="wa-small">Messages arrive here and on the WhatsApp Business app on your phone.</p></div>
   </section>
 </div>
-<script>
-(function(){var fp=null,busy=false;function tick(){if(document.hidden||busy)return;var ta=document.querySelector(".ib-compose textarea");if(ta&&ta.value.trim())return;busy=true;
-fetch("index.php?fp=1",{credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(fp!==null&&j.fp!==fp)location.reload();fp=j.fp}).catch(function(){}).then(function(){busy=false})}
-tick();setInterval(tick,15000);document.addEventListener("visibilitychange",tick);})();
-</script>
+<noscript><div class="ib-card ib-empty">The chat screen needs JavaScript.</div></noscript>
+<script src="<?= $h(wn_base()) ?>assets/inbox-wa.js?v=<?= $h(WN_VERSION) ?>"></script>
 <?php }
 
 /* ================= Settings ================= */

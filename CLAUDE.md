@@ -54,6 +54,10 @@ A product for **any** organisation. Nothing in this repository may belong to one
   service, messages per login, nobody (Super Admin included) sees another login's. Secrets sealed, last 4 shown; mail
   read live and shown sandboxed; replies refused on a staging copy; WhatsApp replies only within 24 h. Every outside
   call through `ib_http()` (injectable). Tests IB01–IB18.
+  **WhatsApp chat screen** (`lib/inbox_wa.php`, `assets/inbox-wa.*`): chat list + live conversation without page reloads,
+  ticks and read receipts (never from staging), media fetched from Meta on open and never kept (safe types inline, the rest
+  download, sandboxed), approved-template picker once the 24 h window closes, the login's own quick replies ("/"), and
+  "Who is this?" only from records the login may already open. The browser never gets Meta ids. Tests IBW01–IBW10.
 - **Sign-in pictures** (`admin/login_pictures.php`, `lib/login_slides.php`, public `login_slide.php`): up to 5 pictures
   behind organisation-settings rights, each re-drawn on the server (camera details dropped) and kept in the database;
   only pictures on the list are served; removing switches one off. Layout `org('login_layout')`: plain (default) / card

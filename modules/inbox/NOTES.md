@@ -27,3 +27,13 @@
 ## Not ported
 - The old one-row-per-service table and its migration (WorkNest starts per login).
 - The home-page mail / chat card.
+
+## WhatsApp chat screen (2026-12-15)
+- Two panes like WhatsApp Web: chats (search, unread, last tick, start a chat by number) and the conversation, refreshed
+  every few seconds without reloading; the draft is kept.
+- Ticks sent / delivered / read; one read receipt for the newest unread message when a chat is opened (never on staging).
+- Photos, voice notes, videos and files are fetched from Meta only when opened (`?wa=media`), streamed, never stored;
+  only Meta's CDN hosts are followed.
+- Approved message templates (text headers only) can be sent any time; after 24 h they are the only way.
+- Quick replies per login (`ib_wa_quick`, switched off, never deleted); type `/` in a chat.
+- "Who is this?": employee / candidate / customer with that number, only when the login may open that record.

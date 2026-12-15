@@ -409,13 +409,24 @@ function ib_wa_text(array $m): string {
     };
 }
 
+/** A media message's Meta media id, type and file name — the file itself is never kept. Pure. */
+function ib_wa_media(array $m): array {
+    $type = (string)($m['type'] ?? '');
+    if (!in_array($type, ['image', 'video', 'document', 'audio', 'sticker'], true) || !is_array($m[$type] ?? null)) return ['', '', ''];
+    $x = $m[$type];
+    $id = preg_match('/^[A-Za-z0-9_.-]{1,80}$/', (string)($x['id'] ?? '')) ? (string)$x['id'] : '';
+    $mime = preg_match('#^[a-z]+/[A-Za-z0-9.+-]{1,60}#', (string)($x['mime_type'] ?? ''), $mm) ? $mm[0] : '';
+    $fn = mb_substr(trim((string)preg_replace('/[\x00-\x1F\/\\\\]+/', ' ', (string)($x['filename'] ?? ''))), 0, 160);
+    return [$id, $mime, $fn];
+}
 function ib_wa_store(PDO $db, array $m, string $peer, string $dir, string $src, string $name = ''): bool {
     $mid = (string)($m['id'] ?? '');
     $peer = ib_wa_num($peer);
     if ($mid === '' || $peer === '') return false;
-    $s = $db->prepare('INSERT IGNORE INTO ib_wa_msg (uid, mid, peer, name, dir, src, type, body, ts, status) VALUES (?,?,?,?,?,?,?,?,?,?)');
+    [$mediaId, $mime, $fname] = ib_wa_media($m);
+    $s = $db->prepare('INSERT IGNORE INTO ib_wa_msg (uid, mid, peer, name, dir, src, type, body, media_id, mime, fname, ts, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
     $s->execute([ib_me(), mb_substr($mid, 0, 190), $peer, mb_substr($name, 0, 120), $dir, $src, mb_substr((string)($m['type'] ?? 'text'), 0, 20),
-        mb_substr(ib_wa_text($m), 0, 4000), (int)($m['timestamp'] ?? time()), $dir === 'out' ? 'sent' : '']);
+        mb_substr(ib_wa_text($m), 0, 4000), $mediaId, $mime, $fname, (int)($m['timestamp'] ?? time()), $dir === 'out' ? 'sent' : '']);
     if ($s->rowCount() === 0) return false;
     if ($name !== '') $db->prepare('UPDATE ib_wa_msg SET name = ? WHERE uid = ? AND peer = ? AND name = \'\'')->execute([mb_substr($name, 0, 120), ib_me(), $peer]);
     return true;
@@ -522,7 +533,7 @@ function ib_wa_chats(PDO $db): array {
 function ib_wa_thread(PDO $db, string $peer): array {
     ib_install($db);
     $peer = ib_wa_num($peer);
-    $s = $db->prepare('SELECT * FROM (SELECT id, dir, src, type, body, ts, status FROM ib_wa_msg WHERE uid = ? AND peer = ? ORDER BY ts DESC, id DESC LIMIT 200) x ORDER BY ts, id');
+    $s = $db->prepare('SELECT * FROM (SELECT id, mid, dir, src, type, body, media_id, mime, fname, ts, status FROM ib_wa_msg WHERE uid = ? AND peer = ? ORDER BY ts DESC, id DESC LIMIT 200) x ORDER BY ts, id');
     $s->execute([ib_me(), $peer]);
     $db->prepare("UPDATE ib_wa_msg SET seen = 1 WHERE uid = ? AND peer = ? AND dir = 'in' AND seen = 0")->execute([ib_me(), $peer]);
     return $s->fetchAll(PDO::FETCH_ASSOC);
