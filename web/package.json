@@ -1,0 +1,54 @@
+{
+  "name": "worknest-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WorkNest HR — Ant Design Pro front end",
+  "scripts": {
+    "dev": "cross-env MOCK=none max dev",
+    "build": "max build",
+    "postinstall": "max setup",
+    "lint": "biome lint src config",
+    "tsc": "tsc --noEmit"
+  },
+  "browserslist": [
+    "defaults"
+  ],
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@ant-design/pro-components": "^3.1.14-2",
+    "antd": "^6.6.7",
+    "antd-style": "^4.1.0",
+    "clsx": "^2.1.1",
+    "dayjs": "^1.11.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.3",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@umijs/max": "^4.7.27",
+    "cross-env": "^10.1.0",
+    "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "@umijs/plugins": {
+      "@ant-design/pro-components": "$@ant-design/pro-components",
+      "axios": "^1.19.0"
+    },
+    "@umijs/lint": {
+      "@babel/core": "^7.29.6"
+    },
+    "dva-immer": {
+      "immer": "^9.0.6"
+    },
+    "cosmiconfig": {
+      "js-yaml": "^4.3.1"
+    },
+    "postcss": "^8.5.23"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

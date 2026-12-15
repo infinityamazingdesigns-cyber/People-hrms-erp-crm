@@ -8,3 +8,4 @@ uploads/
 /node_modules/
 .guard-deny
 dist/
+/app/
