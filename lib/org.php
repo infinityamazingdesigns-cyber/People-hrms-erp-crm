@@ -16,12 +16,24 @@ const ORG_DEFAULTS = [
     'date_format' => 'd M Y',
     'color_primary' => '#13265C',
     'color_accent' => '#F2B705',
+    'web_theme' => 'brand',          // new look's default colour theme (ORG_THEMES); each login may pick its own
     'logo' => '',                    // data: URL of the uploaded logo (PNG / SVG / WebP, ≤ 300 KB)
     'support_email' => '',
     'privacy_contact' => '',          // shown on the privacy notice; blank = the HR support email
     'week_start' => 'Mon',
     'fy_start_month' => '4',         // financial / leave year start (1–12)
     'setup_done' => '0',
+];
+
+/** Colour themes of the new look (web/): key => [label, primary, accent]. 'brand' takes color_primary / color_accent. */
+const ORG_THEMES = [
+    'brand'  => ['Organisation colours', '', ''],
+    'green'  => ['Green', '#2E7D4F', '#7BC47F'],
+    'navy'   => ['Navy', '#1D3A8A', '#F2B705'],
+    'teal'   => ['Teal', '#0F766E', '#5EEAD4'],
+    'maroon' => ['Maroon', '#9F1D3B', '#F4A261'],
+    'purple' => ['Purple', '#6D3FC0', '#C4B5FD'],
+    'orange' => ['Orange', '#C2571A', '#FCD34D'],
 ];
 
 /** Fields the Organisation screen edits, with their checks. */
@@ -36,6 +48,7 @@ const ORG_FIELDS = [
     'date_format' => ['label' => 'Date format', 'choices' => ['d M Y' => '07 Nov 2026', 'd/m/Y' => '07/11/2026', 'Y-m-d' => '2026-11-07', 'm/d/Y' => '11/07/2026']],
     'color_primary' => ['label' => 'Primary colour', 'color' => true],
     'color_accent' => ['label' => 'Accent colour', 'color' => true],
+    'web_theme' => ['label' => 'New look: default colour theme', 'choices' => ['brand' => 'Organisation colours', 'green' => 'Green', 'navy' => 'Navy', 'teal' => 'Teal', 'maroon' => 'Maroon', 'purple' => 'Purple', 'orange' => 'Orange']],
     'support_email' => ['label' => 'HR support email', 'email' => true, 'max' => 160],
     'privacy_contact' => ['label' => 'Privacy contact email (privacy notice; blank = HR support email)', 'email' => true, 'max' => 160],
     'week_start' => ['label' => 'Week starts on', 'choices' => ['Mon' => 'Monday', 'Sun' => 'Sunday', 'Sat' => 'Saturday']],
