@@ -71,6 +71,7 @@ function org_set(string $k, string $v, ?int $by): void {
     pdo()->prepare('INSERT INTO org_setting (k, v, updated_by) VALUES (?,?,?) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by)')
          ->execute([$k, $v, $by]);
     $GLOBALS['WN_ORG_RESET'] = true;
+    if ($k === 'timezone' && function_exists('wn_tz_apply')) wn_tz_apply(pdo());
 }
 
 /** Check one field; returns [clean value, ?error]. Pure. */
