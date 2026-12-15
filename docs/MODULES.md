@@ -35,7 +35,7 @@ Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
 | Module | What it does | Needs | Default roles | Status |
 |---|---|---|---|---|
-| **Recruitment pipeline** `recruitment` | Requisitions, vacancies, candidate pipeline, interviews, offers, ATS match score. | employees | Super Admin, HR Manager, HR Recruitment, CEO / Director, Manager | Ready |
+| **Recruitment pipeline** `recruitment` | Requisitions, vacancies, candidate pipeline, interviews (tracks, rounds, scored evaluations, calendar, tasks), offers, ATS match score. | employees | Super Admin, HR Manager, HR Recruitment, CEO / Director, Manager | Ready |
 | **Careers page** `careers` | Public job board + application form, CV reading on the server, consent, spam checks, employer ratings. | recruitment | Super Admin, HR Manager, HR Recruitment | Ready |
 | **Candidate portal** `candidates` | Private link per applicant: stage, interviews, letters, documents — no password. | recruitment, letters | Super Admin, HR Manager, HR Recruitment | Ready |
 | **Recruitment intelligence** `recintel` | Institutes, consultants and contractors with list import, companies, recruitment projects, vacancies with job codes, outside hiring trends. | recruitment | Super Admin, HR Manager, HR Recruitment | Ready |

@@ -83,8 +83,8 @@ return [
         'roles' => ['SUPERADMIN', 'HRMANAGER'], 'entry' => 'modules/insurance/', 'ref' => ['mediclaim.php', 'lib/mediclaim.php']],
 
     /* ---------------- Attract & hire ---------------- */
-    'recruitment' => ['name' => 'Recruitment pipeline', 'group' => 'hiring', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My interviews', 'modules/recruitment/panel.php', 'Interviews you are on the panel for; give your feedback.'],
-        'about' => 'Requisitions, vacancies, candidate pipeline, interviews, offers, ATS match score.',
+    'recruitment' => ['name' => 'Recruitment pipeline', 'group' => 'hiring', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My interviews', 'modules/recruitment/panel.php', 'Your interview calendar; give your scored evaluation.'],
+        'about' => 'Requisitions, vacancies, candidate pipeline, interviews (tracks, rounds, scored evaluations, calendar, tasks), offers, ATS match score.',
         'roles' => ['SUPERADMIN', 'HRMANAGER', 'HRRECRUIT', 'CEO', 'MANAGER'], 'entry' => 'modules/recruitment/',
         'ref' => ['artifacts/recruitment-master-v2', 'assets/pms_ats.js', 'lib/recruit_sync.php']],
     'careers' => ['name' => 'Careers page', 'group' => 'hiring', 'needs' => ['recruitment'], 'status' => 'built',

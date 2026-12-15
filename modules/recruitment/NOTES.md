@@ -29,3 +29,14 @@
 ## Not ported (later)
 - Custom ATS criteria (keyword sets, field conditions, HR rating criteria), PDF CV text reading (comes with the
   careers page), job-board / sheet / form intake, MPRF printouts, hiring reports.
+
+## Interviews, deeper (2026-12-15, from the reference build's interview panel / evaluation / calendar)
+- Ported: hiring tracks with ordered rounds and scoring points; one dropdown picks track + round (or a typed round);
+  interview length; change time / round / panel with the panel told; scored evaluation (points, overall, verdict,
+  strengths, concerns) by the interviewer or entered by HR for a picked interviewer; Interview / Evaluate tasks; month
+  calendar, Google Calendar link and .ics on My interviews; "CV shared with another agency" lines; "Interviews to
+  evaluate" on the home page.
+- Became settings: the tracks (the reference build's own sales / marketing / accounts wording and product words are not
+  copied — neutral starting tracks instead), the agency list (empty by default), interview length, when the evaluation opens.
+- Interview times are read in the organisation's time zone (`riv_tz()`), like attendance and tasks.
+- Not ported: the reference build's "No relevant opening now" stage (On hold already keeps the application open).

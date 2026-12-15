@@ -2,7 +2,7 @@
 
 **Key:** `recruitment` · **Group:** hiring · **Status:** Ready
 
-Requisitions, vacancies, candidate pipeline, interviews, offers, ATS match score.
+Requisitions, vacancies, candidate pipeline, interviews (tracks, rounds, scored evaluations, calendar, tasks), offers, ATS match score.
 
 ## Access
 - Switched on by the Super Admin on **Admin → Modules**; needs Employee master (`employees`).

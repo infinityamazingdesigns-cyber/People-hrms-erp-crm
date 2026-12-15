@@ -66,6 +66,7 @@ function hm_waiting(PDO $db, array $u): array {
     $try('stationery', 'stationery', function () use ($db, $u) { $w = stn_waiting($db, $u); return [['Stationery requests to approve', $w['approve'], 'modules/stationery/index.php'], ['Stationery to issue', $w['issue'], 'modules/stationery/index.php']]; });
     $try('celebrate', 'celebrate', fn() => [['Celebrations today without a card', cel_today_missing($db, $u), 'modules/celebrate/index.php']]);
     $try('candidates', 'cand_docs', fn() => cand_can($u) ? [['Candidate documents to check', cd_waiting($db), 'modules/candidates/index.php']] : []);
+    $try('recruitment', 'recruitment', fn() => [['Interviews to evaluate', riv_waiting($db, (int)$u['id']), 'modules/recruitment/panel.php']], true);
     $try('tasks', 'tasks', function () use ($db, $u) { $l = tk_lists($db, $u); return [['Tasks to approve', count($l['approve']), 'modules/tasks/index.php?view=given']]; });
     return hm_waiting_clean($L);
 }
