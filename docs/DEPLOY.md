@@ -6,13 +6,13 @@ The product is plain PHP 8 + MySQL / MariaDB with no build step. Three ways to r
 - PHP 8.1 or later (8.3 recommended) with pdo_mysql, openssl, mbstring, fileinfo, curl, gd (jpeg, webp), zip.
 - MySQL 5.7+ or MariaDB 10.4+, an empty database in `utf8mb4`.
 - HTTPS. Uploads up to 20 MB (`upload_max_filesize`, `post_max_size`).
-- Cron (or the Docker `cron` service) for queued email, reminders and alerts.
+- Cron is optional: the site runs queued email, reminders and alerts after pages (see SETUP.md → Background jobs).
 
 ## 1 · Shared hosting (cPanel, hPanel, Plesk)
 1. `sh tools/package.sh` → `dist/<slug>-<version>-<commit>.zip` (or download the repository as a ZIP).
 2. Upload and extract into the web folder (`public_html`). Apache reads `.htaccess`: HTTPS redirect, internals blocked.
 3. Create the database and user; open `https://<domain>/install.php`.
-4. Add the cron lines from `deploy/crontab.txt` in the host's Cron panel.
+4. Optional: add the cron line from `deploy/crontab.txt` in the host's Cron panel (jobs then run even when nobody uses the site).
 
 ## 2 · Docker (any VPS)
 ```

@@ -28,6 +28,6 @@ t('GL06 product identity from config/product.php; no hard-coded product name lef
 $ht = file_get_contents(WN_ROOT . '/.htaccess'); $ga = file_get_contents(WN_ROOT . '/.gitattributes');
 t('GL07 deploy kit: internals blocked on the web, tests left out of packages, jobs and backup scripts present', str_contains($ht, 'deploy/') && str_contains($ht, 'Dockerfile')
     && str_contains($ga, 'tests/ export-ignore') && is_file(WN_ROOT . '/docker-compose.yml') && is_file(WN_ROOT . '/deploy/backup.sh') && is_file(WN_ROOT . '/deploy/cron-loop.sh')
-    && !array_diff(['mail_drain', 'task_remind', 'mv_alerts', 'vb_repeat', 'qc_alerts', 'ct_alerts'], array_filter(array_map(fn($j) => str_contains(file_get_contents(WN_ROOT . '/deploy/cron-loop.sh'), "tools/$j.php") ? $j : null, ['mail_drain', 'task_remind', 'mv_alerts', 'vb_repeat', 'qc_alerts', 'ct_alerts']))));
+    && str_contains(file_get_contents(WN_ROOT . '/deploy/cron-loop.sh'), 'php tools/jobs.php') && is_file(WN_ROOT . '/tools/jobs.php'));
 $dw = file_get_contents(WN_ROOT . '/.github/workflows/deploy.yml');
 t('GL08 deploy workflow never copies config.php, data or uploads and does nothing without its secrets', str_contains($dw, '--exclude config.php') && str_contains($dw, '--exclude uploads/') && str_contains($dw, '--exclude data/') && str_contains($dw, 'nothing to do'));

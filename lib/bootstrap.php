@@ -166,3 +166,9 @@ function flash(?string $msg = null, string $kind = 'ok'): ?array {
 }
 
 function redirect(string $to): never { header('Location: ' . $to, true, 303); exit; }
+
+/* Background jobs: after a web page has been sent, run what is due (lib/jobs.php). */
+if (wn_installed() && PHP_SAPI !== 'cli' && !isset($GLOBALS['WN_TEST_PDO']) && basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) !== 'install.php') {
+    require_once __DIR__ . '/jobs.php';
+    jobs_after_response();
+}
