@@ -157,6 +157,13 @@ A product for **any** organisation. Nothing in this repository may belong to one
   page over first; others run a few quick jobs), at most once a minute site-wide, each job claimed atomically; optional cron
   `tools/jobs.php`; setting `jobs_mode` page / cron. A new scheduled job = one catalog line, never a new cron script.
   Tests JOB01–JOB07.
+- **Bring in data** (`admin/data_import.php`, `lib/data_import.php`): a new organisation's records from its spreadsheets —
+  employees + reporting lines and holidays through their modules' own imports; leave opening balances (`lv_adjust`), salary
+  and pay settings (`pay_profile_save`), shifts (`shift_save`), bank & ID details (a KYC change with `user_id` 0 and
+  `sent_by` = the importer — the KYC desk verifies, never the importer; verified values never replaced). Template → Check
+  (writes nothing; plan sealed in the session, own login, 1 h) → Save ticked rows; same file again = "Same"; matched by code,
+  a name must be the same person; own record and other branches left out; file never kept; `data_import` log counts only.
+  Each kind behind its module and its HR rule. Tests DI01–DI08.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

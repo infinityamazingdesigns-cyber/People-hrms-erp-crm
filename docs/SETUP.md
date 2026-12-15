@@ -12,6 +12,12 @@ PHP 8.1+ (pdo_mysql, openssl, mbstring, fileinfo), MySQL 5.7+ / MariaDB 10.4+, H
 4. `install.php` then answers "Not found". Keep `config.php` out of Git; back it up — losing `seal_key` makes sealed
    ID / bank data unreadable.
 
+## Bringing in a new organisation's data
+Admin → Modules → **Bring in data** (or Employee master → Bring in all data). Bring in employees with reporting lines first,
+then holidays, leave opening balances, salary and pay settings, shifts and weekly offs, and bank and ID details. Each has a
+template; a file is checked first and nothing is written until you save; saving the same file again adds nothing. Bank and
+ID details wait on the KYC desk for another HR person to verify.
+
 ## Background jobs (no cron needed)
 Reminders, alerts and the email outbox run by themselves: right after someone opens a page, the site runs whatever is
 due (at most once a minute for the whole site, one run of a job at a time). On PHP-FPM and LiteSpeed the visitor never
