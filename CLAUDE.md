@@ -86,6 +86,12 @@ A product for **any** organisation. Nothing in this repository may belong to one
   get advice only for price-book logins; setting `enforce` = approve holds Mark sent below a floor until Approval matrix type
   `quote_floor` clears the exact lines (`pb_send_gate()`, never names figures). Minor units, basis points; nothing deleted;
   audit `pb_` chained. Tests PBK01–PBK10.
+- **Courier register** (`modules/courier/`, `lib/courier.php`): parcels in (photo, damage photo when not OK, handed over
+  once with a photo — or collected by a colleague — or returned / refused) and out (booked with a photo, dispatched once);
+  one entry per direction + branch + courier + AWB unless a reason keeps both; photos re-drawn and stamped, kept in the
+  database, bytes removed after `keep_months` (rows stay). My couriers = own parcels only; "Courier received" spoken by the
+  browser (`assets/courier-say.js`, count + id only). Never the delivery person's photo / ID / phone, never charges. Audit
+  `cour_` chained. Tests CO01–CO09.
 - **Shell, lists and dashboards** (`lib/ui.php`, `assets/shell.*`, `assets/tables.js`, `lib/dash.php`): one shell on every
   page — side menu (find, folding groups, icon rail), top bar (where you are, search, light / dark, account menu), phone
   dock; a module's own "for me" entry is never listed twice. Every list with 6+ rows gets find, column filters, sort,

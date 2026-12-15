@@ -2,7 +2,7 @@
 
 Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
-**62 modules** — 62 ready · 0 porting · 0 planned
+**63 modules** — 63 ready · 0 porting · 0 planned
 
 ## For me
 
@@ -106,6 +106,7 @@ Generated from `config/modules.php` by `php tools/gen_docs.php`.
 | Module | What it does | Needs | Default roles | Status |
 |---|---|---|---|---|
 | **Visitors** `visitors` | Desk, expected visitors, groups, host answer (desk or host), pass, register + reports, retention + removal. | — | Super Admin, HR Manager, Reception / Security, CEO / Director | Ready |
+| **Courier register** `courier` | Parcels received for people and sent by them: photos, hand-over once (or a colleague collecting), returns, dispatch, duplicate AWB check, register + CSV, photo retention. | — | Super Admin, HR Manager, Reception / Security, CEO / Director | Ready |
 
 ## Sales & CRM
 

@@ -52,6 +52,7 @@ Generated from `config/modules.php`. Order of porting: see `PORTING.md`.
 - [x] Inbox (`inbox`)
 - [x] Browser notifications (`notify`)
 - [x] Visitors (`visitors`)
+- [x] Courier register (`courier`)
 - [x] CRM & orders (`crm`)
 - [x] Enquiry register (`enquiries`)
 - [x] Quotations (`quotes`)

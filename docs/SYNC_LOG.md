@@ -74,3 +74,4 @@
 | 2026-12-14 | — | Approval matrix — rules by kind / branch / amount band with ordered role steps; delegations (role + branch, time-boxed, limit); reminders, escalation, weekly summary; report + CSV + trail; wired to vendor bills (check) and expense claims (audit) | reference petty-cash / stationery hooks (no such vertical yet) |
 | 2026-12-14 | Purchase invoices, 3-way match, payments | lib/purchase_bills.php | MSME 45 days → setting sb_days (default off); pay modes a setting |
 | 2026-12-14 | Price book: price lines, margin ladder + floors, commodity recipes, repricing, quotation floor rule | crm/lib/price_list.php, margin_rule.php, commodity.php | categories/units from CRM products; floor via Approval matrix; rate feed not ported |
+| 2026-12-15 | Courier register (in / out, photos, hand-over, voice alert) | lib/courier.php, courier.php, my_couriers.php | companies and 'For' list → settings; one pending limit |
