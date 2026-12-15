@@ -58,6 +58,15 @@ A product for **any** organisation. Nothing in this repository may belong to one
   ticks and read receipts (never from staging), media fetched from Meta on open and never kept (safe types inline, the rest
   download, sandboxed), approved-template picker once the 24 h window closes, the login's own quick replies ("/"), and
   "Who is this?" only from records the login may already open. The browser never gets Meta ids. Tests IBW01–IBW10.
+- **Interviews** (Recruitment, `lib/rc_interviews.php`, My interviews = `modules/recruitment/panel.php`): hiring tracks (setting
+  `tracks`: ordered rounds + the points scored 1–5, neutral defaults) — an interview carries its track and round; scored
+  evaluation per interviewer (own only and only on the panel; the pipeline's HR roles may enter one for an interviewer they
+  pick, who then joins the panel), opening `eval_open_min` before the start in `org('timezone')`, never when cancelled.
+  Moving / cancelling / a panel change tells the panel (notice + email). When Tasks is on, each panel member gets "Interview"
+  and "Evaluate" as their own tasks, moved with the interview, taken off when they leave the panel, closed by their
+  evaluation. My interviews: own interviews only (HR: one interviewer or everyone), month calendar, Google Calendar link,
+  .ics — never contacts, CV or pay. "CV shared with another agency": setting `agencies` or typed, switched off with a reason.
+  Tests IV01–IV14.
 - **Sign-in pictures** (`admin/login_pictures.php`, `lib/login_slides.php`, public `login_slide.php`): up to 5 pictures
   behind organisation-settings rights, each re-drawn on the server (camera details dropped) and kept in the database;
   only pictures on the list are served; removing switches one off. Layout `org('login_layout')`: plain (default) / card

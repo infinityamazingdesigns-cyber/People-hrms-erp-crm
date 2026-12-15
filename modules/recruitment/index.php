@@ -34,9 +34,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'move': rc_move($db, $u, $id, (string)$_POST['to'], (string)($_POST['note'] ?? '')); flash('Moved.'); break;
             case 'apply': rc_app_add($db, $u, $id, (int)($_POST['req_id'] ?? 0) ?: null); flash('Added to the position.'); break;
             case 'rate': rc_rate($db, $u, $id, (int)$_POST['rating']); flash('Saved.'); break;
-            case 'iv': rc_interview_add($db, $u, $id, $_POST); flash('Interview scheduled.'); break;
-            case 'ivstatus': rc_interview_status($db, $u, $id, (string)$_POST['to']); flash('Saved.'); break;
+            case 'iv': riv_save($db, $u, $id, $_POST); flash('Interview scheduled.'); break;
+            case 'ivedit': riv_save($db, $u, (int)($_POST['app'] ?? 0), $_POST, $id); flash('Interview changed — the panel was told.'); break;
+            case 'ivstatus': riv_status($db, $u, $id, (string)$_POST['to']); flash('Saved.'); break;
             case 'fb': rc_feedback($db, $u, $id, $_POST); flash('Feedback saved.'); break;
+            case 'eval': riv_eval_save($db, $u, $id, $_POST, (int)($_POST['for'] ?? 0) ?: null); flash('Evaluation saved.'); break;
+            case 'agency': riv_agency_add($db, $u, $id, $_POST); flash('Agency line added.'); break;
+            case 'agencyoff': riv_agency_off($db, $u, $id, (int)($_POST['line'] ?? 0), (string)($_POST['reason'] ?? '')); flash('Line switched off.'); break;
             case 'offer': rc_offer_add($db, $u, $id, $_POST); flash('Offer recorded.'); break;
             case 'offerdecide': rc_offer_decide($db, $u, $id, (string)$_POST['to'], (string)($_POST['note'] ?? '')); flash('Saved.'); break;
             case 'onb': $oid = rc_to_onboarding($db, $u, $id); flash('Onboarding checklist #' . $oid . ' started.'); break;
@@ -70,6 +74,7 @@ $openReqs = array_values(array_filter(rc_req_list($db, $u), fn($r) => in_array($
 $reqOpts = ['' => 'Talent pool (no position)'] + array_combine(array_map(fn($r) => (string)$r['id'], $openReqs), array_map(fn($r) => $r['ref'] . ' · ' . $r['title'], $openReqs));
 
 ui_head('Recruitment', $u, 'recruitment'); ?>
+<link rel="stylesheet" href="<?= wn_base() ?>assets/interviews.css?v=<?= h(WN_VERSION) ?>">
 <nav class="row" style="flex-wrap:wrap"><a class="btn sm<?= $view === 'home' ? '' : ' ghost' ?>" href="index.php">Positions</a>
 <?php if ($R['raise']): ?> <a class="btn sm<?= $view === 'newreq' ? '' : ' ghost' ?>" href="?view=newreq">Raise a requisition</a><?php endif; ?>
 <?php if ($R['manage']): ?> <a class="btn sm<?= $view === 'add' ? '' : ' ghost' ?>" href="?view=add">Add candidate</a> <a class="btn sm<?= $view === 'pool' ? '' : ' ghost' ?>" href="?view=pool">Talent pool</a> <a class="btn sm<?= $view === 'search' ? '' : ' ghost' ?>" href="?view=search">Find</a><?php endif; ?>
@@ -165,12 +170,20 @@ elseif ($view === 'add' && $R['manage']): $rq = (string)(int)($_GET['req'] ?? 0)
     $back = 'index.php?view=cand&id=' . (int)$c['id'];
     $apps = $db->prepare('SELECT a.*, r.title AS req_title, r.ref, r.branch_id FROM rc_application a LEFT JOIN rc_requisition r ON r.id = a.req_id WHERE a.candidate_id = ? ORDER BY a.id DESC'); $apps->execute([(int)$c['id']]); $apps = $apps->fetchAll();
     $files = $db->prepare('SELECT id, name, size, created_at FROM rc_file WHERE candidate_id = ? AND size > 0 ORDER BY created_at DESC'); $files->execute([(int)$c['id']]); $files = $files->fetchAll();
-    $users = $db->query('SELECT id, name FROM users WHERE active = 1 ORDER BY name')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $users = riv_people($db); $tracks = riv_tracks($set); $tz = (string)org('timezone');
+    $agencies = riv_agencies($db, (int)$c['id'], true); $liveAg = array_values(array_filter($agencies, fn($x) => $x['off_at'] === null));
     $log = $db->prepare("SELECT l.*, u.name AS who FROM rc_log l LEFT JOIN users u ON u.id = l.user_id WHERE (l.kind = 'cand' AND l.ref_id = ?) OR (l.kind = 'app' AND l.ref_id IN (SELECT id FROM rc_application WHERE candidate_id = ?)) ORDER BY l.id DESC LIMIT 40"); $log->execute([(int)$c['id'], (int)$c['id']]); ?>
 <div class="card"><h2><?= h($c['name']) ?></h2><p><?= h(implode(' · ', array_filter([$c['cur_title'], $c['cur_company'], $c['total_exp'] !== null ? (float)$c['total_exp'] . ' yrs' : '', $c['qualification'], $c['city'], $c['notice_days'] !== null ? (int)$c['notice_days'] . ' days notice' : '']))) ?></p>
 <p><?= h(implode(' · ', array_filter([$c['phone'], $c['email'], 'Source: ' . $c['source'], $c['consent'] ? 'Consent given' : 'No consent recorded']))) ?><?php if ($money && ($c['cur_ctc'] !== null || $c['exp_ctc'] !== null)): ?> · Pay now <?= h((string)$c['cur_ctc']) ?> → expects <?= h((string)$c['exp_ctc']) ?><?php endif; ?></p>
 <?php foreach ($files as $f): ?><a href="?view=file&f=<?= h($f['id']) ?>"><?= h($f['name']) ?></a> <span class="muted"><?= round((int)$f['size'] / 1024) ?> KB</span> <?php endforeach; ?>
-<form method="post" enctype="multipart/form-data" class="row"><?= $hidden('cv', (int)$c['id'], $back) ?><input type="file" name="cv"><button class="btn sm ghost">Add CV</button></form></div>
+<form method="post" enctype="multipart/form-data" class="row"><?= $hidden('cv', (int)$c['id'], $back) ?><input type="file" name="cv"><button class="btn sm ghost">Add CV</button></form>
+<?php if ($liveAg): ?><p class="note">CV already shared with another agency: <?= h(implode(', ', array_unique(array_column($liveAg, 'agency')))) ?> — check before using a fee-based agency.</p><?php endif; ?>
+<details><summary>CV shared with another agency (<?= count($liveAg) ?>)</summary>
+<?php foreach ($agencies as $g): ?><div class="<?= $g['off_at'] ? 'muted' : '' ?>"><?= $g['off_at'] ? '<s>' : '' ?><b><?= h($g['agency']) ?></b><?= $g['shared_on'] ? ' · ' . h(date('j M Y', strtotime((string)$g['shared_on']))) : '' ?><?= $g['note'] !== '' ? ' — ' . h($g['note']) : '' ?> <span class="muted">· <?= h((string)$g['by_name']) ?></span><?= $g['off_at'] ? '</s> · taken off: ' . h($g['off_reason']) : '' ?>
+<?php if (!$g['off_at']): ?><form method="post" class="row" style="display:inline-flex"><?= $hidden('agencyoff', (int)$c['id'], $back) ?><input type="hidden" name="line" value="<?= (int)$g['id'] ?>"><input name="reason" placeholder="Why it is wrong" required><button class="btn sm ghost">Take off</button></form><?php endif; ?></div><?php endforeach; ?>
+<form method="post" class="row" style="flex-wrap:wrap"><?= $hidden('agency', (int)$c['id'], $back) ?>
+<?php if ($set['agencies']): ?><select name="agency"><?php foreach ($set['agencies'] as $ag): ?><option><?= h($ag) ?></option><?php endforeach; ?><option value="_other">Other (type it)</option></select><?php endif; ?>
+<input name="agency_other" placeholder="<?= $set['agencies'] ? 'Other agency' : 'Agency name' ?>" maxlength="60"><input type="date" name="shared_on" max="<?= h($today) ?>" aria-label="Date shared"><input name="note" placeholder="Note" maxlength="300"><button class="btn sm ghost">Add</button></form></details></div>
 
 <?php foreach ($apps as $a): $ab = $back . '#a' . (int)$a['id'];
     $r = $a['req_id'] ? rc_req_get($db, (int)$a['req_id']) : null; $ats = $r ? rc_ats($c, $r, $today) : null;
@@ -186,15 +199,31 @@ elseif ($view === 'add' && $R['manage']): $rq = (string)(int)($_GET['req'] ?? 0)
 <form method="post" class="row"><?= $hidden('rate', (int)$a['id'], $ab) ?><?= $sel(['' => 'HR rating'] + array_combine(range(1, 5), array_map(fn($n) => str_repeat('★', $n), range(1, 5))), 'rating', (string)$a['rating']) ?><button class="btn sm ghost">Rate</button></form>
 <?php if ($a['stage'] === 'accepted' && module_on('onboarding')): ?><form method="post"><?= $hidden('onb', (int)$a['id'], $ab) ?><button class="btn sm"><?= $a['onb_id'] ? 'Onboarding #' . (int)$a['onb_id'] . ' started' : 'Start onboarding' ?></button></form><?php endif; ?></div>
 <h4>Interviews</h4>
-<?php foreach ($ivs as $i): $fb = $db->prepare('SELECT f.*, u.name FROM rc_feedback f JOIN users u ON u.id = f.user_id WHERE f.interview_id = ?'); $fb->execute([(int)$i['id']]); ?>
-<div>Round <?= (int)$i['round'] ?> · <?= h(date('D j M Y, H:i', strtotime((string)$i['at']))) ?> · <?= h(RC_MODES[$i['mode']]) ?><?= $i['place'] !== '' ? ' · ' . h($i['place']) : '' ?> · <b><?= h($i['status']) ?></b>
-<span class="muted">Panel: <?= h(implode(', ', array_map(fn($p) => $users[(int)$p] ?? '#' . $p, array_filter(explode(',', (string)$i['panel']))))) ?></span>
+<?php $evs = riv_evals($db, array_column($ivs, 'id')); foreach ($ivs as $i): $pids = riv_panel_ids((string)$i['panel']); $ie = $evs[(int)$i['id']] ?? []; $rn = riv_round_no($tracks, (string)$i['track'], (string)$i['round_name']);
+    $pts = riv_points($tracks, (string)$i['track']); $evOpen = riv_eval_open($i, (int)$set['eval_open_min'], null, $tz); ?>
+<div class="riv-iv" id="iv<?= (int)$i['id'] ?>"><b><?= h($i['round_name'] !== '' ? $i['round_name'] : 'Round ' . (int)$i['round']) ?></b><?= isset($tracks[$i['track']]) ? ' · ' . h($tracks[$i['track']]['label']) : '' ?><?= $rn !== '' ? ' <span class="muted">(' . h($rn) . ')</span>' : '' ?>
+ · <?= h(date('D j M Y, H:i', strtotime((string)$i['at']))) ?> (<?= (int)$i['mins'] ?> min) · <?= h(RC_MODES[$i['mode']]) ?><?= $i['place'] !== '' ? ' · ' . h($i['place']) : '' ?> · <b><?= h($i['status']) ?></b>
+<div class="muted">Panel: <?= h(implode(', ', array_map(fn($p) => $users[$p] ?? '#' . $p, $pids)) ?: 'nobody yet') ?></div>
+<div class="riv-sum"><?= h(riv_summary($ie, count($pids))) ?></div>
+<?php foreach ($ie as $f) echo riv_eval_card($f); ?>
+<div class="row" style="flex-wrap:wrap">
 <form method="post" class="row" style="display:inline-flex"><?= $hidden('ivstatus', (int)$i['id'], $ab) ?><?= $sel(['done' => 'Done', 'noshow' => 'Did not come', 'cancelled' => 'Cancelled', 'scheduled' => 'Scheduled'], 'to', (string)$i['status']) ?><button class="btn sm ghost">Set</button></form>
-<?php foreach ($fb as $f): ?><div class="muted"><?= h($f['name']) ?>: <?= str_repeat('★', (int)$f['rating']) ?> · <?= h(RC_VERDICTS[$f['verdict']]) ?><?= $f['comments'] !== '' ? ' — ' . h($f['comments']) : '' ?></div><?php endforeach; ?></div>
+<?php if ($i['status'] !== 'cancelled'): ?><a class="btn sm ghost" href="<?= h(riv_gcal_url($i + ['name' => $c['name'], 'req_title' => (string)$a['req_title'], 'panel_names' => implode(', ', array_map(fn($p) => $users[$p] ?? '', $pids))], $tz, $tracks)) ?>" target="_blank" rel="noopener">Google Calendar</a><?php endif; ?></div>
+<?php if ($i['status'] !== 'cancelled'): ?><details><summary>Change time, round or panel</summary><form method="post"><?= $hidden('ivedit', (int)$i['id'], $ab) ?><input type="hidden" name="app" value="<?= (int)$a['id'] ?>">
+<div class="grid"><input type="datetime-local" name="at" value="<?= h(str_replace(' ', 'T', substr((string)$i['at'], 0, 16))) ?>" required><label>Minutes <input type="number" name="mins" min="10" max="480" value="<?= (int)$i['mins'] ?>"></label><?= $sel(RC_MODES, 'mode', (string)$i['mode']) ?><input name="place" value="<?= h($i['place']) ?>" placeholder="Place or https:// link">
+<?= riv_round_select($tracks, (string)$i['track'], (string)$i['round_name']) ?><input name="round_name" value="<?= h($i['round_name']) ?>" placeholder="Round (when typed)"></div>
+<fieldset><legend>Panel</legend><div class="row" style="flex-wrap:wrap"><?php foreach ($users as $pid => $pn): ?><label><input type="checkbox" name="panel[]" value="<?= (int)$pid ?>"<?= in_array($pid, $pids, true) ? ' checked' : '' ?>> <?= h($pn) ?></label><?php endforeach; ?></div></fieldset>
+<button class="btn sm">Save and tell the panel</button></form></details>
+<?php if ($evOpen): ?><details><summary>Enter an evaluation for an interviewer</summary><form method="post"><?= $hidden('eval', (int)$i['id'], $ab) ?>
+<?= riv_eval_fields($pts, null, '<label>Interviewer <select name="for" required><option value="">Pick the interviewer</option>' . implode('', array_map(fn($p) => '<option value="' . $p . '">' . h($users[$p] ?? '#' . $p) . ' (panel)</option>', $pids)) . '<optgroup label="Everyone">' . implode('', array_map(fn($p, $n) => in_array($p, $pids, true) ? '' : '<option value="' . $p . '">' . h($n) . '</option>', array_keys($users), $users)) . '</optgroup></select></label>') ?>
+<button class="btn sm">Save evaluation</button></form></details><?php endif; ?><?php endif; ?>
+</div>
 <?php endforeach; ?>
 <?php if (!in_array($a['stage'], RC_END, true)): ?>
-<details><summary>Schedule an interview</summary><form method="post"><?= $hidden('iv', (int)$a['id'], $ab) ?><div class="grid"><input type="datetime-local" name="at" required><?= $sel(RC_MODES, 'mode', 'person') ?><input name="place" placeholder="Place or https:// link">
-<select name="panel[]" multiple size="4"><?php foreach ($users as $id => $n): ?><option value="<?= (int)$id ?>"><?= h($n) ?></option><?php endforeach; ?></select></div><button class="btn sm">Schedule</button></form></details><?php endif; ?>
+<details><summary>Schedule an interview</summary><form method="post"><?= $hidden('iv', (int)$a['id'], $ab) ?><div class="grid"><input type="datetime-local" name="at" required><label>Minutes <input type="number" name="mins" min="10" max="480" value="<?= (int)$set['iv_mins'] ?>"></label><?= $sel(RC_MODES, 'mode', 'person') ?><input name="place" placeholder="Place or https:// link">
+<?= riv_round_select($tracks) ?><input name="round_name" placeholder="Round (when typed)"></div>
+<fieldset><legend>Panel — they see it on My interviews<?= module_on('tasks') ? ' and get Interview / Evaluate tasks' : '' ?></legend><div class="row" style="flex-wrap:wrap"><?php foreach ($users as $pid => $pn): ?><label><input type="checkbox" name="panel[]" value="<?= (int)$pid ?>"> <?= h($pn) ?></label><?php endforeach; ?></div></fieldset>
+<button class="btn sm">Schedule</button></form></details><?php endif; ?>
 <h4>Offer</h4>
 <?php foreach ($ofs as $o): ?><div><?= h($o['status']) ?><?= $money && $o['ctc'] !== null ? ' · ' . h((string)$o['ctc']) . ' per month' : '' ?><?= $o['join_date'] ? ' · joining ' . h((string)$o['join_date']) : '' ?><?= $o['valid_till'] ? ' · answer by ' . h((string)$o['valid_till']) : '' ?><?= $o['note'] !== '' ? ' — ' . h($o['note']) : '' ?>
 <?php if ($o['status'] === 'made'): ?><form method="post" class="row" style="display:inline-flex"><?= $hidden('offerdecide', (int)$o['id'], $ab) ?><?= $sel(['accepted' => 'Accepted', 'declined' => 'Declined by the candidate', 'withdrawn' => 'Withdrawn by us'], 'to', 'accepted') ?><input name="note" placeholder="Note (needed unless accepted)"><button class="btn sm">Save</button></form><?php endif; ?></div><?php endforeach; ?>
@@ -234,6 +263,11 @@ elseif ($view === 'pool' && $R['manage']): $board = rc_board($db, null, $today);
 <?php endforeach; ?>
 <label><input type="checkbox" name="approval" value="1"<?= $set['approval'] ? ' checked' : '' ?>> A requisition needs approval before it opens</label>
 <label>Reference prefix <input name="ref_prefix" value="<?= h($set['ref_prefix']) ?>" maxlength="6"></label>
+<h3>Hiring tracks</h3><p class="muted">One line per track: <code>Name | round; round; … | point; point; …</code> — the rounds in order, then the points each interviewer scores 1 to 5.</p>
+<textarea name="tracks_text" rows="6"><?= h(riv_tracks_text(array_values(riv_tracks($set)))) ?></textarea>
+<div class="grid"><label>Interview length (minutes) <input type="number" name="iv_mins" min="10" max="480" value="<?= (int)$set['iv_mins'] ?>"></label>
+<label>Evaluation opens before the start (minutes) <input type="number" name="eval_open_min" min="0" max="240" value="<?= (int)$set['eval_open_min'] ?>"></label></div>
+<label>Agencies a CV may already be shared with (one per line) <textarea name="agencies_text" rows="3"><?= h(implode("\n", $set['agencies'])) ?></textarea></label>
 <p class="muted">A role raising or approving requisitions also needs the module on Admin → Modules.</p>
 <button class="btn">Save</button></form>
 <?php else: ?><div class="card">Not available.</div><?php endif;

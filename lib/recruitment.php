@@ -4,6 +4,8 @@
 // Pure functions first (testable without a database), then the database half.
 declare(strict_types=1);
 
+require_once __DIR__ . '/rc_interviews.php';
+
 const RC_STAGES = ['new' => 'New application', 'screening' => 'Screening', 'shortlisted' => 'Shortlisted', 'interview' => 'Interview',
                    'offer' => 'Offer made', 'accepted' => 'Offer accepted', 'joined' => 'Joined',
                    'hold' => 'On hold', 'rejected' => 'Not taken forward', 'withdrawn' => 'Withdrew'];
@@ -19,7 +21,8 @@ const RC_MODES = ['person' => 'In person', 'video' => 'Video call', 'phone' => '
 const RC_VERDICTS = ['yes' => 'Take forward', 'hold' => 'Hold', 'no' => 'Do not take forward'];
 const RC_CV_BYTES = 5 * 1024 * 1024;
 const RC_DEFAULTS = ['manage_roles' => ['SUPERADMIN', 'HRMANAGER', 'HRRECRUIT'], 'approve_roles' => ['SUPERADMIN', 'HRMANAGER', 'CEO'],
-                     'raise_roles' => ['SUPERADMIN', 'HRMANAGER', 'HRRECRUIT', 'MANAGER'], 'approval' => true, 'ref_prefix' => 'RQ'];
+                     'raise_roles' => ['SUPERADMIN', 'HRMANAGER', 'HRRECRUIT', 'MANAGER'], 'approval' => true, 'ref_prefix' => 'RQ',
+                     'tracks' => RIV_TRACKS_DEFAULT, 'agencies' => [], 'eval_open_min' => 30, 'iv_mins' => 45];
 
 function rc_settings(): array {
     $s = module_states()['recruitment']['settings'] ?? [];
@@ -35,6 +38,13 @@ function rc_settings_check(array $in, array $roles): array {
     $o['approval'] = !empty($in['approval']);
     $p = strtoupper(preg_replace('/[^A-Za-z]/', '', (string)($in['ref_prefix'] ?? 'RQ')));
     $o['ref_prefix'] = $p !== '' ? substr($p, 0, 6) : 'RQ';
+    if (array_key_exists('tracks_text', $in)) { [$t, $te] = riv_tracks_parse((string)$in['tracks_text']); $e = array_merge($e, $te); $o['tracks'] = $t; }
+    if (array_key_exists('agencies_text', $in)) $o['agencies'] = riv_agencies_parse((string)$in['agencies_text']);
+    foreach (['eval_open_min' => [0, 240, 30], 'iv_mins' => [10, 480, 45]] as $k => [$lo, $hi, $def]) {
+        if (!array_key_exists($k, $in)) continue;
+        $v = filter_var($in[$k], FILTER_VALIDATE_INT);
+        if ($v === false || $v < $lo || $v > $hi) $e[] = ($k === 'iv_mins' ? 'Interview length' : 'Evaluation opens before the start') . ": $lo to $hi minutes."; else $o[$k] = $v;
+    }
     return [$o, $e];
 }
 
@@ -544,11 +554,7 @@ function rc_interview_add(PDO $db, array $u, int $appId, array $in): int {
     $iid = (int)$db->lastInsertId();
     if (in_array($a['stage'], ['new', 'screening', 'shortlisted', 'hold'], true)) $db->prepare("UPDATE rc_application SET stage = 'interview', stage_at = NOW() WHERE id = ?")->execute([$appId]);
     rc_log($db, 'app', $appId, 'interview', (int)$u['id'], 'round ' . $round);
-    if ($panel && function_exists('mail_queue')) {
-        $e = $db->prepare('SELECT email FROM users WHERE id = ? AND active = 1');
-        foreach ($panel as $pid) { $e->execute([$pid]); $to = (string)$e->fetchColumn(); if ($to !== '' && filter_var($to, FILTER_VALIDATE_EMAIL))
-            try { mail_queue($db, ['to' => $to, 'subject' => 'Interview round ' . $round . ' — ' . $a['name'], 'text' => 'You are on the panel for ' . $a['name'] . ' (' . ($a['req_title'] ?: 'talent pool') . ') on ' . $at . ".\nOpen My interviews to see the details and give feedback."], 'notice', 'rc_iv:' . $iid); } catch (Throwable $ex) {} }
-    }
+    // the panel is told (notice + email) by riv_save() → riv_tell()
     return $iid;
 }
 
