@@ -78,3 +78,53 @@ export type Cockpit = {
   parts: { health: boolean; cards: boolean };
 };
 export const getCockpit = (p?: string) => apiGet<Cockpit>('cockpit.php', { p });
+
+/* ---------- Employee record ---------- */
+export type EmpFields = {
+  id?: number;
+  code: string;
+  name: string;
+  department: string;
+  designation: string;
+  grade: string;
+  category: string;
+  branch_id: number | null;
+  manager_code: string;
+  doj: string;
+  confirm_date: string;
+  work_email: string;
+  work_phone: string;
+  gender?: string;
+  dob?: string;
+  resign_date: string;
+  last_day: string;
+  exit_type: string;
+  exit_reason: string;
+};
+export type EmpRecord = {
+  record?: EmpFields;
+  status?: EmpStatus;
+  statusLabel?: string;
+  active?: boolean;
+  offReason?: string;
+  team?: { id: number; code: string; name: string; designation: string }[];
+  history?: { at: string; by: string; field: string; kind: string; from: string; to: string; note: string }[];
+  options: {
+    branches: { id: number; name: string }[];
+    managers: { code: string; name: string }[];
+    departments: string[];
+    designations: string[];
+    genders: string[];
+    exitTypes: string[];
+  };
+  canEdit: boolean;
+  editable: boolean;
+  seePersonal: boolean;
+};
+export const getEmployee = (id: number | 'new') => apiGet<EmpRecord>('employee.php', id === 'new' ? { new: 1 } : { id });
+export const saveEmployee = (csrf: string, fields: Partial<EmpFields>, id?: number) =>
+  apiPost<{ ok: boolean; id: number }>('employee.php', { a: 'save', id, fields }, csrf);
+export const recodeEmployee = (csrf: string, id: number, new_code: string, reason: string) =>
+  apiPost<{ ok: boolean }>('employee.php', { a: 'recode', id, new_code, reason }, csrf);
+export const switchEmployee = (csrf: string, id: number, on: boolean, reason: string) =>
+  apiPost<{ ok: boolean }>('employee.php', { a: 'switch', id, on, reason }, csrf);

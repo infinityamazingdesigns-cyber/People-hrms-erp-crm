@@ -266,6 +266,23 @@ function emp_list_row(array $e, array $brName, string $today, string $fmt): arra
     ];
 }
 
+/** Fields of one record a login may see, by data class (personal only with that right). Pure. */
+function emp_record_fields(array $e, bool $seePersonal): array {
+    $o = ['id' => (int)($e['id'] ?? 0)];
+    foreach (EMP_FIELDS as $k => [, , $class]) {
+        if ($class === 'personal' && !$seePersonal) continue;
+        $v = $e[$k] ?? null;
+        $o[$k] = $k === 'branch_id' ? ($v === null || $v === '' ? null : (int)$v) : ($v === null ? '' : (string)$v);
+    }
+    return $o;
+}
+
+/** A history line as the web API sends it (personal values are already stored only as changed / set). Pure. */
+function emp_history_row(array $h): array {
+    return ['at' => (string)$h['at'], 'by' => (string)($h['by_name'] ?? ''), 'field' => (string)(EMP_FIELDS[$h['field']][0] ?? ($h['field'] === 'active' ? 'Record on / off' : $h['field'])),
+            'kind' => (string)$h['kind'], 'from' => (string)$h['old_value'], 'to' => (string)$h['new_value'], 'note' => (string)$h['note']];
+}
+
 /** Write a record (new when $id is null). Returns [id, ?error]. Logs every change. */
 function emp_save(PDO $db, array $u, ?int $id, array $clean, string $kind = 'edit', string $note = ''): array {
     if (!emp_can_edit($u)) return [0, 'You can view the employee master but not change it.'];

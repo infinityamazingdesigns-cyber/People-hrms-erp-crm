@@ -4,5 +4,7 @@ export default [
   { path: '/', redirect: '/home' },
   { path: '/home', name: 'Home', icon: 'home', component: './Home' },
   { path: '/people/employees', name: 'Employee master', component: './people/Employees' },
+  { path: '/people/employees/new', component: './people/Employee', hideInMenu: true },
+  { path: '/people/employees/:id', component: './people/Employee', hideInMenu: true },
   { path: '/*', layout: false, component: './exception/404' },
 ];

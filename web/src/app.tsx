@@ -74,7 +74,7 @@ export const layout: RunTimeLayoutConfig = ({ initialState, setInitialState }) =
   // The page behind the layout follows the mode too, so long pages never show a white band when scrolled.
   if (typeof document !== 'undefined') {
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-    document.body.style.background = dark ? '#000' : '';
+    document.body.style.background = dark ? '#000' : '#f5f5f5';
   }
   const setTheme = (t: Theme) => {
     try {
