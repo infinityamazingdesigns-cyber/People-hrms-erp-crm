@@ -239,6 +239,11 @@ return [
         'roles' => ['SUPERADMIN', 'HRMANAGER', 'RECEPTION', 'CEO'], 'entry' => 'modules/visitors/',
         'ref' => ['visitors.php', 'lib/visitors.php']],
 
+    'courier' => ['name' => 'Courier register', 'group' => 'frontdesk', 'status' => 'built', 'self' => ['My couriers', 'modules/courier/mine.php', 'Parcels waiting for you, sent by you or collected by you; "Courier received" said aloud.'],
+        'about' => 'Parcels received for people and sent by them: photos, hand-over once (or a colleague collecting), returns, dispatch, duplicate AWB check, register + CSV, photo retention.',
+        'roles' => ['SUPERADMIN', 'HRMANAGER', 'RECEPTION', 'CEO'], 'entry' => 'modules/courier/',
+        'ref' => ['courier.php', 'my_couriers.php', 'lib/courier.php']],
+
     /* ---------------- Sales & CRM ---------------- */
     'crm' => ['name' => 'CRM & orders', 'group' => 'sales', 'status' => 'built',
         'about' => 'Customers, products, duplicate check, imports; orders, readiness blockers, dispatch, consignments, customer tracking link, same-day score.',
