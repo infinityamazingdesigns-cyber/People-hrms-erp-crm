@@ -8,7 +8,7 @@ $menu = [
                  'up' => ['name' => 'Y', 'entry' => '../x.php']],
     'empty'  => [],
 ];
-$w = wa_menu($menu, ['me' => 'For me', 'core' => 'Administration', 'people' => 'People']);
+$w = wa_menu($menu, ['me' => 'For me', 'core' => 'Administration', 'people' => 'People'], []);
 t('WEB01 menu keeps groups in order with labels; empty groups dropped', array_column($w, 'key') === ['me', 'core', 'people'] && $w[0]['name'] === 'For me');
 t('WEB02 only site-relative entries; outside or parent links dropped', array_column($w[2]['items'], 'key') === ['employees'] && $w[2]['items'][0]['href'] === 'modules/employees/');
 $w2 = wa_menu($menu, [], ['employees' => '/people/employees', 'letters' => '/letters']);

@@ -228,6 +228,44 @@ function emp_on_roll(PDO $db, array $u, ?string $today = null): array {
     return $out;
 }
 
+/**
+ * The Employee master list rule, shared by the classic page and the web API. Pure.
+ * $f: q (name / code / designation), b (branch id, 0 = all), d (department, '' = all),
+ *     s (roll | notice | left | all | off; off only for editors, else roll).
+ * Returns [rows, counts] — counts (active / notice / left / off) cover everyone in the login's branch scope.
+ */
+function emp_list(array $all, array $u, string $today, array $f, bool $canEdit): array {
+    $q = trim((string)($f['q'] ?? '')); $fb = (int)($f['b'] ?? 0); $fd = trim((string)($f['d'] ?? ''));
+    $fs = in_array($f['s'] ?? '', ['roll', 'notice', 'left', 'all', 'off'], true) ? (string)$f['s'] : 'roll';
+    if ($fs === 'off' && !$canEdit) $fs = 'roll';
+    $rows = []; $counts = ['active' => 0, 'notice' => 0, 'left' => 0, 'off' => 0];
+    foreach ($all as $e) {
+        if (!emp_in_scope($u, $e)) continue;
+        $st = $e['active'] ? emp_status($e, $today) : 'off';
+        $counts[$st]++;
+        if ($fs === 'roll' && !in_array($st, ['active', 'notice'], true)) continue;
+        if (in_array($fs, ['notice', 'left', 'off'], true) && $st !== $fs) continue;
+        if ($fs === 'all' && $st === 'off') continue;
+        if ($fb && (int)$e['branch_id'] !== $fb) continue;
+        if ($fd !== '' && strcasecmp((string)$e['department'], $fd) !== 0) continue;
+        if ($q !== '' && stripos($e['name'] . ' ' . $e['code'] . ' ' . $e['designation'], $q) === false) continue;
+        $rows[] = $e;
+    }
+    if (!$canEdit) unset($counts['off']);
+    return [$rows, $counts];
+}
+
+/** One list row as the web API may send it: basic data class only (the classic list's columns). Pure. */
+function emp_list_row(array $e, array $brName, string $today, string $fmt): array {
+    return [
+        'id' => (int)$e['id'], 'code' => (string)$e['code'], 'name' => (string)$e['name'],
+        'designation' => (string)$e['designation'], 'department' => (string)$e['department'],
+        'branch' => (string)($brName[$e['branch_id']] ?? ''), 'doj' => (string)($e['doj'] ?? ''),
+        'status' => $e['active'] ? emp_status($e, $today) : 'off',
+        'status_label' => $e['active'] ? emp_status_label($e, $today, $fmt) : 'Switched off',
+    ];
+}
+
 /** Write a record (new when $id is null). Returns [id, ?error]. Logs every change. */
 function emp_save(PDO $db, array $u, ?int $id, array $clean, string $kind = 'edit', string $note = ''): array {
     if (!emp_can_edit($u)) return [0, 'You can view the employee master but not change it.'];

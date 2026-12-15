@@ -3,5 +3,6 @@
 export default [
   { path: '/', redirect: '/home' },
   { path: '/home', name: 'Home', icon: 'home', component: './Home' },
+  { path: '/people/employees', name: 'Employee master', component: './people/Employees' },
   { path: '/*', layout: false, component: './exception/404' },
 ];

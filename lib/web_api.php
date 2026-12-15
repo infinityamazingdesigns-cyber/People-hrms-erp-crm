@@ -14,7 +14,9 @@
 declare(strict_types=1);
 
 /** Modules that have their own screen in the web app: key => route (hash path). Grows one line per rebuilt screen. */
-const WA_PRO_PAGES = [];
+const WA_PRO_PAGES = [
+    'employees' => '/people/employees',
+];
 
 /** Pure: the menu for the web shell from module_menu() output and the group labels. */
 function wa_menu(array $menu, array $groups, array $pro = WA_PRO_PAGES): array {

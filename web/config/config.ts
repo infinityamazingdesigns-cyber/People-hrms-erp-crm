@@ -5,6 +5,7 @@ import routes from './routes';
 
 export default defineConfig({
   hash: true,
+  esbuildMinifyIIFE: true,
   publicPath: process.env.NODE_ENV === 'production' ? './' : '/',
   outputPath: '../app',
   history: { type: 'hash' },

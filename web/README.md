@@ -9,3 +9,8 @@ Umi Max 4, Ant Design 6, ProComponents 3. The PHP site stays the server; this ap
 - Menu = the login's own `module_menu()` (from `api/v1/me.php`). A module without a Pro screen opens its classic page.
 - New screen for a module: a route in `config/routes.ts` + one line in `WA_PRO_PAGES` (`lib/web_api.php`) + its JSON
   API under `api/v1/` behind `module_require('<key>', true)`.
+
+## Rebuilt screens
+| Module | Route | API | Still classic |
+|---|---|---|---|
+| Employee master | `/people/employees` (ProTable, status tabs, tiles, filters) | `api/v1/employees.php` | record, add, import, CSV |
