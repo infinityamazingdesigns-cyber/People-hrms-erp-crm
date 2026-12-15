@@ -92,6 +92,11 @@ A product for **any** organisation. Nothing in this repository may belong to one
   database, bytes removed after `keep_months` (rows stay). My couriers = own parcels only; "Courier received" spoken by the
   browser (`assets/courier-say.js`, count + id only). Never the delivery person's photo / ID / phone, never charges. Audit
   `cour_` chained. Tests CO01–CO09.
+- **Documents before the offer** (Candidate portal, `lib/cand_docs.php`): HR asks a candidate for documents (new link,
+  emailed when email is on); the candidate uploads per item, may say "does not apply" where allowed, types bank details
+  (sealed, masked hint), sends to HR once every required item is there; HR verifies or asks again. Verified files copy
+  once into the joiner's KYC documents; bank details become a KYC change the KYC desk still verifies. Labels from the
+  country's KYC pack; never a national ID number. Tests CD01–CD09.
 - **Shell, lists and dashboards** (`lib/ui.php`, `assets/shell.*`, `assets/tables.js`, `lib/dash.php`): one shell on every
   page — side menu (find, folding groups, icon rail), top bar (where you are, search, light / dark, account menu), phone
   dock; a module's own "for me" entry is never listed twice. Every list with 6+ rows gets find, column filters, sort,
