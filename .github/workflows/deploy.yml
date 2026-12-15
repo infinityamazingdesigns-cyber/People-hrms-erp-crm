@@ -13,6 +13,12 @@ jobs:
         run: if [ -n "$H" ] && [ -n "$P" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "No DEPLOY_* secrets — nothing to do."; fi
       - uses: actions/checkout@v4
         if: steps.s.outputs.go == '1'
+      - uses: actions/setup-node@v4
+        if: steps.s.outputs.go == '1'
+        with: { node-version: '22', cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Build the web front end (web/ -> app/)
+        if: steps.s.outputs.go == '1'
+        run: cd web && npm ci --no-audit --no-fund && npm run build
       - name: Copy over SSH
         if: steps.s.outputs.go == '1'
         env:
@@ -24,6 +30,6 @@ jobs:
         run: |
           install -m 600 /dev/null ~/key && printf '%s\n' "$KEY" > ~/key
           rsync -az --delete -e "ssh -i ~/key -p ${PORT:-22} -o StrictHostKeyChecking=accept-new" \
-            --exclude config.php --exclude data/ --exclude uploads/ --exclude .git/ --exclude .github/ --exclude tests/ --exclude .env \
+            --exclude config.php --exclude data/ --exclude uploads/ --exclude .git/ --exclude .github/ --exclude tests/ --exclude web/ --exclude .env \
             ./ "$USER@$HOST:$DPATH/"
           rm -f ~/key

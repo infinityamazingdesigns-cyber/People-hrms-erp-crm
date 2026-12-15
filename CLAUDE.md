@@ -104,6 +104,11 @@ A product for **any** organisation. Nothing in this repository may belong to one
   by area, each behind its source module, money cards only for `money_roles` and the source's own rule; each login
   arranges its own (`user_pref`); HR figures stay on the MIS screen. A new module with useful figures adds one card in
   `dash_cards()`. Tests UX201–UX208.
+- **Web front end** (`web/` → built to `app/`, `api/v1/me.php`, `lib/web_api.php`): Ant Design Pro v6 shell beside the classic
+  pages. Signed-in only; the menu is exactly `module_menu($u)`; the login is shown as name / username / roles / owner /
+  preview role — never email, employee code, branches or pay. Modules without a Pro screen open their classic page; a
+  rebuilt screen = a route in `web/config/routes.ts` + one `WA_PRO_PAGES` line + a JSON API behind the module's own gate.
+  `app/` is never committed: Deploy builds it. Classic account menu shows "New look (preview)" once it is built. Tests WEB01–WEB09.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

@@ -22,3 +22,12 @@ jobs:
         run: |
           php tools/gen_modules.php && php tools/gen_docs.php
           git diff --exit-code -- modules docs || (echo "Run php tools/gen_modules.php && php tools/gen_docs.php and commit" && exit 1)
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Install, type-check, lint, build
+        working-directory: web
+        run: npm ci --no-audit --no-fund && npm run tsc && npm run lint && npm run build

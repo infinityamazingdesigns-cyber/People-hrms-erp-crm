@@ -41,6 +41,8 @@ RULES = [
 ]
 # Lines that may legitimately show a pattern (placeholders in docs / samples).
 ALLOW_LINE = re.compile(r"guard:allow|CHANGE_ME|XXXX|ABCDE1234F|example\.com", re.I)
+# npm lock files: a package's own "deprecated" notice (written by its publisher) is not organisation data.
+LOCK_NOTICE = re.compile(r'^\s*"deprecated":\s*"')
 
 
 def files():
@@ -79,7 +81,7 @@ def main():
             continue
         with open(path, encoding="utf-8", errors="ignore") as fh:
             for no, line in enumerate(fh, 1):
-                if ALLOW_LINE.search(line):
+                if ALLOW_LINE.search(line) or (rel.endswith("package-lock.json") and LOCK_NOTICE.search(line)):
                     continue
                 line = HEX_HASH.sub("", line)          # commit / file hashes are not numbers
                 for label, rx in RULES:
