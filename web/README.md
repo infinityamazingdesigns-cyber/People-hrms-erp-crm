@@ -13,4 +13,6 @@ Umi Max 4, Ant Design 6, ProComponents 3. The PHP site stays the server; this ap
 ## Rebuilt screens
 | Module | Route | API | Still classic |
 |---|---|---|---|
-| Employee master | `/people/employees` (ProTable, status tabs, tiles, filters) | `api/v1/employees.php` | record, add, import, CSV |
+| Employee master | `/people/employees` (ProTable, status tabs, tiles, filters) | `api/v1/employees.php` | import, CSV |
+| Employee record | `/people/employees/:id`, `/people/employees/new` (view / edit, change code, switch off, team, history) | `api/v1/employee.php` | — |
+| Cockpit | `/home` | `api/v1/cockpit.php` | — |

@@ -1,8 +1,9 @@
 // Employee master — the list as a ProTable. Same rule, scope and columns as the classic list (emp_list() on the server).
-// Opening a record, adding, importing and exporting still use the classic page until those screens are rebuilt.
+// Records open (and new people are added) in the web app; import and CSV export still use the classic page.
 import { DownloadOutlined, ImportOutlined, PlusOutlined } from '@ant-design/icons';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable, StatisticCard } from '@ant-design/pro-components';
+import { history, Link } from '@umijs/max';
 import { Button, Grid, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { useRef, useState } from 'react';
@@ -34,7 +35,7 @@ export default function Employees() {
       search: false,
       width: 110,
       sorter: (a, b) => cmp(a.code, b.code),
-      render: (_, r) => <a href={site(`${CLASSIC}?e=${r.id}`)}>{r.code}</a>,
+      render: (_, r) => <Link to={`/people/employees/${r.id}`}>{r.code}</Link>,
     },
     {
       title: 'Name',
@@ -42,7 +43,7 @@ export default function Employees() {
       search: false,
       sorter: (a, b) => cmp(a.name, b.name),
       defaultSortOrder: 'ascend',
-      render: (_, r) => <a href={site(`${CLASSIC}?e=${r.id}`)}>{r.name}</a>,
+      render: (_, r) => <Link to={`/people/employees/${r.id}`}>{r.name}</Link>,
     },
     { title: 'Designation', dataIndex: 'designation', search: false, sorter: (a, b) => cmp(a.designation, b.designation) },
     {
@@ -127,7 +128,7 @@ export default function Employees() {
         }}
         toolBarRender={() => [
           meta?.canEdit && (
-            <Button key="new" type="primary" icon={<PlusOutlined />} href={site(`${CLASSIC}?new=1`)} aria-label="New employee">
+            <Button key="new" type="primary" icon={<PlusOutlined />} onClick={() => history.push('/people/employees/new')} aria-label="New employee">
               {wide && 'New employee'}
             </Button>
           ),
