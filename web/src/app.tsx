@@ -71,6 +71,11 @@ export const layout: RunTimeLayoutConfig = ({ initialState, setInitialState }) =
   const dark = isDark(theme);
   const base = theme?.primary ?? me?.org.primary;
   const primary = base && dark ? forDark(base) : base;
+  // The page behind the layout follows the mode too, so long pages never show a white band when scrolled.
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    document.body.style.background = dark ? '#000' : '';
+  }
   const setTheme = (t: Theme) => {
     try {
       if (t.mode === 'auto') localStorage.removeItem(THEME_KEY);
