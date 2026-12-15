@@ -78,5 +78,5 @@ function hm_payload(PDO $db, array $u, string $today): array {
     }
     $open = count(array_filter($md['requests'], fn($r) => (($r['stage']['state'] ?? '') === 'open')));
     return ['today' => $md['today'], 'code' => $md['code'], 'tasks' => $tasks, 'waiting' => hm_waiting($db, $u), 'open' => $open, 'notices' => $md['notices'],
-        'punch' => module_allowed($u, 'attendance') && $md['code']];
+        'punch' => module_allowed($u, 'attendance') && $md['code'], 'requests' => $md['requests'], 'posts' => $md['posts'], 'links' => $md['links']];
 }

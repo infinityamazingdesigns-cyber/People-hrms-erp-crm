@@ -130,6 +130,10 @@ A product for **any** organisation. Nothing in this repository may belong to one
   coming-up alerts only behind the HR dashboard's gate (`mis_payload`); number cards only behind Dashboards' gate
   (`dash_allowed` + `dash_build`, money cards for money roles, the login's saved order); "waiting" alerts from `hm_waiting()`
   for every login. Scores are rules with their "how" line, never AI. A new score = one line in `ck_scores()`. Tests CKP01–CKP07.
+  **Home styles** (Appearance → Home screen; organisation default setting `web_home`, own pick in `web_look`): Cockpit (the above
+  plus the login's own day strip), My day (`ck_myday()` from `hm_payload()`: own punches, urgent tasks, own requests with their
+  step, notices, announcements, quick actions, own waiting alerts — own data only), Simple (modules). "Auto" = `ck_auto_home()`:
+  cockpit for Super Admin, CEO and anyone with the HR dashboard; My day otherwise. Tests CKP08–CKP09, WEB28.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

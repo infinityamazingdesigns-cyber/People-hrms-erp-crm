@@ -60,24 +60,27 @@ function wa_org(string $name, string $logo, string $primary, string $accent): ar
 }
 
 const WA_MODES = ['light', 'dark', 'auto'];
+const WA_HOMES = ['auto', 'cockpit', 'myday', 'simple'];
 
 /** Pure: a login's saved look ({theme, mode}) cleaned; unknown values dropped. */
 function wa_pref_clean(array $in): array {
     $out = [];
     if (isset($in['theme']) && is_string($in['theme']) && isset(ORG_THEMES[$in['theme']])) $out['theme'] = $in['theme'];
     if (isset($in['mode']) && is_string($in['mode']) && in_array($in['mode'], WA_MODES, true)) $out['mode'] = $in['mode'];
+    if (isset($in['home']) && is_string($in['home']) && in_array($in['home'], WA_HOMES, true)) $out['home'] = $in['home'];
     return $out;
 }
 
 /** Pure: the look to draw — the login's own pick, else the organisation's default theme; brand = organisation colours. */
-function wa_theme(string $orgTheme, array $mine, string $orgPrimary, string $orgAccent): array {
+function wa_theme(string $orgTheme, array $mine, string $orgPrimary, string $orgAccent, string $orgHome = 'auto'): array {
     $key = $mine['theme'] ?? (isset(ORG_THEMES[$orgTheme]) ? $orgTheme : 'brand');
     $org = wa_org('', '', $orgPrimary, $orgAccent);
     $choices = [];
     foreach (ORG_THEMES as $k => [$label, $p, $a]) $choices[] = ['key' => $k, 'label' => $label, 'primary' => $k === 'brand' ? $org['primary'] : $p, 'accent' => $k === 'brand' ? $org['accent'] : $a];
     $pick = array_values(array_filter($choices, fn($c) => $c['key'] === $key))[0];
     return ['key' => $key, 'primary' => $pick['primary'], 'accent' => $pick['accent'], 'mode' => $mine['mode'] ?? 'auto',
-            'orgDefault' => isset(ORG_THEMES[$orgTheme]) ? $orgTheme : 'brand', 'choices' => $choices];
+            'orgDefault' => isset(ORG_THEMES[$orgTheme]) ? $orgTheme : 'brand', 'choices' => $choices,
+            'home' => $mine['home'] ?? (in_array($orgHome, WA_HOMES, true) ? $orgHome : 'auto'), 'orgHome' => in_array($orgHome, WA_HOMES, true) ? $orgHome : 'auto'];
 }
 
 /** The login's saved look (user_pref k = 'web_look'). */

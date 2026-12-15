@@ -12,4 +12,4 @@ $in = api_input();
 session_write_close();
 $pref = wa_pref_clean($in) + wa_pref_get(pdo(), (int)$u['id']);
 wa_pref_set(pdo(), (int)$u['id'], $pref);
-api_out(['ok' => true, 'theme' => wa_theme(org('web_theme'), $pref, org('color_primary'), org('color_accent'))]);
+api_out(['ok' => true, 'theme' => wa_theme(org('web_theme'), $pref, org('color_primary'), org('color_accent'), org('web_home'))]);

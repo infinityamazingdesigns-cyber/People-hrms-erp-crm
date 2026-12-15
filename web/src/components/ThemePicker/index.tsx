@@ -3,20 +3,21 @@
 import { BgColorsOutlined, CheckOutlined } from '@ant-design/icons';
 import { App, Button, Popover, Segmented, Space, Tooltip, Typography } from 'antd';
 import { apiPost } from '@/services/api';
-import type { Theme, ThemeMode } from '@/services/site';
+import type { HomeStyle, Theme, ThemeMode } from '@/services/site';
 
 type Props = { theme: Theme; csrf: string; preview: boolean; onChange: (t: Theme) => void };
 
 export default function ThemePicker({ theme, csrf, preview, onChange }: Props) {
   const { message } = App.useApp();
-  const save = async (pick: { theme?: string; mode?: ThemeMode }) => {
+  const save = async (pick: { theme?: string; mode?: ThemeMode; home?: HomeStyle }) => {
     const c = theme.choices.find((x) => x.key === (pick.theme ?? theme.key)) ?? theme.choices[0];
     const mode = pick.mode ?? theme.mode;
-    onChange({ ...theme, key: c.key, primary: c.primary, accent: c.accent, mode });
+    const home = pick.home ?? theme.home;
+    onChange({ ...theme, key: c.key, primary: c.primary, accent: c.accent, mode, home });
     if (preview) return;
     try {
       // Always the whole pick, so two quick clicks can never leave half of it behind.
-      const r = await apiPost<{ ok: boolean; theme: Theme }>('prefs.php', { theme: c.key, mode }, csrf);
+      const r = await apiPost<{ ok: boolean; theme: Theme }>('prefs.php', { theme: c.key, mode, home }, csrf);
       onChange(r.theme);
     } catch (e) {
       message.warning((e as Error).message || 'Not saved — it applies to this visit only.');
@@ -24,7 +25,7 @@ export default function ThemePicker({ theme, csrf, preview, onChange }: Props) {
   };
 
   const content = (
-    <Space orientation="vertical" size={12} style={{ width: 236 }}>
+    <Space orientation="vertical" size={12} style={{ width: 268 }}>
       <Typography.Text type="secondary">Colour</Typography.Text>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
         {theme.choices.map((c) => (
@@ -63,13 +64,26 @@ export default function ThemePicker({ theme, csrf, preview, onChange }: Props) {
           { label: 'System', value: 'auto' },
         ]}
       />
+      <Typography.Text type="secondary">Home screen</Typography.Text>
+      <Segmented
+        block
+        size="small"
+        value={theme.home}
+        onChange={(v) => save({ home: v as HomeStyle })}
+        options={[
+          { label: 'Auto', value: 'auto', title: 'Cockpit for leaders, My day for everyone else' },
+          { label: 'Cockpit', value: 'cockpit' },
+          { label: 'My day', value: 'myday' },
+          { label: 'Simple', value: 'simple', title: 'Just your modules' },
+        ]}
+      />
       {preview && <Typography.Text type="warning">Access preview: not saved.</Typography.Text>}
     </Space>
   );
 
   return (
-    <Popover content={content} title="Look" trigger="click" placement="bottomRight">
-      <Button type="text" icon={<BgColorsOutlined />} aria-label="Colour and mode" />
+    <Popover content={content} title="Appearance" trigger="click" placement="bottomRight">
+      <Button type="text" icon={<BgColorsOutlined />} aria-label="Appearance" />
     </Popover>
   );
 }

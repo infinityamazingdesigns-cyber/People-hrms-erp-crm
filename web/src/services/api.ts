@@ -76,6 +76,17 @@ export type Cockpit = {
   cards: { key: string; area: string; title: string; value: string; sub: string; tone: 'ok' | 'warn' | 'bad'; bars: [string, number][]; link: string }[];
   period: { key: string; label: string; from: string; to: string } | null;
   parts: { health: boolean; cards: boolean };
+  myday: MyDay;
+  auto: 'cockpit' | 'myday';
+};
+export type MyDay = {
+  punch: { in: string | null; out: string | null; count: number; next: string } | null;
+  tasks: { id: number; title: string; why: string; due: string }[];
+  requests: { id: string; kind: string; what: string; line: string; state: string; step: number; steps: string[]; link: string }[];
+  open: number;
+  notices: number;
+  posts: { id: number; title: string; at: string }[];
+  links: { label: string; link: string }[];
 };
 export const getCockpit = (p?: string) => apiGet<Cockpit>('cockpit.php', { p });
 

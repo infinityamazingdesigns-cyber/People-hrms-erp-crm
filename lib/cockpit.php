@@ -10,6 +10,7 @@
  * Scores are rules, not AI: every score carries the line that says how it was worked out.
  */
 declare(strict_types=1);
+require_once __DIR__ . '/myday.php';
 
 const CK_LEVELS = ['high', 'medium', 'low'];
 
@@ -101,4 +102,28 @@ function ck_card(string $key, string $area, string $title, array $c): array {
     return ['key' => $key, 'area' => $area, 'title' => $title, 'value' => (string)$c['value'], 'sub' => (string)$c['sub'],
             'tone' => in_array($tone, ['ok', 'warn', 'bad'], true) ? $tone : 'ok',
             'bars' => array_map(fn($b) => [(string)$b[0], (int)$b[1]], array_slice((array)($c['bars'] ?? []), 0, 31)), 'link' => (string)($c['link'] ?? '')];
+}
+
+/** Roles that get the cockpit when the Home screen is "auto". */
+const CK_LEADER_ROLES = ['SUPERADMIN', 'CEO'];
+
+/** Pure: the Home screen "auto" means — cockpit for leaders and anyone who may open the HR dashboard, My day otherwise. */
+function ck_auto_home(array $roles, bool $mis): string {
+    return $mis || array_intersect(CK_LEADER_ROLES, $roles) ? 'cockpit' : 'myday';
+}
+
+/** Pure: the login's own day as the web app gets it (from hm_payload — own data only, never an amount). */
+function ck_myday(array $hm): array {
+    $t = $hm['today'] ?? null;
+    return [
+        'punch'    => !empty($hm['punch']) ? ['in' => $t['in'] ?? null, 'out' => $t['out'] ?? null, 'count' => (int)($t['n'] ?? 0), 'next' => (string)($t['next'] ?? 'in')] : null,
+        'tasks'    => array_map(fn($x) => ['id' => (int)$x['id'], 'title' => (string)$x['title'], 'why' => (string)$x['why'], 'due' => (string)($x['due_date'] ?? '')], (array)($hm['tasks'] ?? [])),
+        'requests' => array_map(fn($r) => ['id' => (string)$r['kind'] . '-' . (int)($r['id'] ?? 0), 'kind' => (string)(MD_KINDS[$r['kind']][0] ?? $r['kind']), 'what' => (string)$r['what'], 'line' => (string)($r['stage']['line'] ?? ''),
+                                           'state' => (string)($r['stage']['state'] ?? ''), 'step' => (int)($r['stage']['at'] ?? 0), 'steps' => array_values((array)($r['stage']['steps'] ?? [])),
+                                           'link' => (string)(MD_KINDS[$r['kind']][2] ?? '')], array_slice((array)($hm['requests'] ?? []), 0, 6)),
+        'open'     => (int)($hm['open'] ?? 0),
+        'notices'  => (int)($hm['notices'] ?? 0),
+        'posts'    => array_map(fn($p) => ['id' => (int)$p['id'], 'title' => (string)$p['title'], 'at' => (string)$p['created_at']], (array)($hm['posts'] ?? [])),
+        'links'    => array_map(fn($l) => ['label' => (string)$l[0], 'link' => (string)$l[1]], (array)($hm['links'] ?? [])),
+    ];
 }
