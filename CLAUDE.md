@@ -109,6 +109,10 @@ A product for **any** organisation. Nothing in this repository may belong to one
   preview role — never email, employee code, branches or pay. Modules without a Pro screen open their classic page; a
   rebuilt screen = a route in `web/config/routes.ts` + one `WA_PRO_PAGES` line + a JSON API behind the module's own gate.
   `app/` is never committed: Deploy builds it. Classic account menu shows "New look (preview)" once it is built. Tests WEB01–WEB09.
+  **API pattern** (`lib/api.php`): `api_start()` → the module's own gate → `api_input()` (POST: JSON + X-CSRF) → `api_out()` /
+  `api_fail()`. A rebuilt screen reuses the classic page's rule function (e.g. `emp_list()` serves both Employee master lists)
+  and sends only the classic screen's columns. Rebuilt so far: Employee master list (`api/v1/employees.php`; record, add,
+  import and CSV still open the classic page). Tests WEB10–WEB17.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

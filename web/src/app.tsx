@@ -11,7 +11,9 @@ import type { MenuDataItem } from '@ant-design/pro-components';
 import type { RunTimeLayoutConfig } from '@umijs/max';
 import { Link } from '@umijs/max';
 import { Alert, Button, ConfigProvider, Tooltip, theme as antTheme } from 'antd';
+import enUS from 'antd/locale/en_US';
 import dayjs from 'dayjs';
+import 'dayjs/locale/en';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import type React from 'react';
 import { ErrorBoundary, OfflineBanner } from '@/components';
@@ -19,6 +21,7 @@ import HeaderDropdown from '@/components/HeaderDropdown';
 import { fetchMe, type Me, site } from '@/services/site';
 
 dayjs.extend(relativeTime);
+dayjs.locale('en');
 
 type Dark = boolean;
 const THEME_KEY = 'wn-theme'; // shared with the classic shell (assets/shell.js): 'dark' | 'light' | unset
@@ -113,6 +116,7 @@ export const layout: RunTimeLayoutConfig = ({ initialState, setInitialState }) =
     ),
     childrenRender: (children) => (
       <ConfigProvider
+        locale={enUS}
         theme={{
           algorithm: dark ? antTheme.darkAlgorithm : antTheme.defaultAlgorithm,
           token: me ? (dark ? { colorPrimary: me.org.primary } : { colorPrimary: me.org.primary, colorLink: me.org.primary }) : {},
@@ -135,9 +139,9 @@ export const layout: RunTimeLayoutConfig = ({ initialState, setInitialState }) =
 
 export function rootContainer(container: React.ReactNode) {
   return (
-    <>
+    <ConfigProvider locale={enUS}>
       <OfflineBanner />
       <ErrorBoundary>{container}</ErrorBoundary>
-    </>
+    </ConfigProvider>
   );
 }

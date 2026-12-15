@@ -192,19 +192,8 @@ $q = trim((string)($_GET['q'] ?? ''));
 $fb = (int)($_GET['b'] ?? 0);
 $fd = trim((string)($_GET['d'] ?? ''));
 $fs = in_array($_GET['s'] ?? '', ['roll', 'notice', 'left', 'all', 'off'], true) ? $_GET['s'] : 'roll';
-$rows = []; $counts = ['active' => 0, 'notice' => 0, 'left' => 0, 'off' => 0];
-foreach ($db->query('SELECT * FROM employee ORDER BY name') as $e) {
-    if (!emp_in_scope($u, $e)) continue;
-    $st = $e['active'] ? emp_status($e, $today) : 'off';
-    $counts[$st]++;
-    if ($fs === 'roll' && !in_array($st, ['active', 'notice'], true)) continue;
-    if (in_array($fs, ['notice', 'left', 'off'], true) && $st !== $fs) continue;
-    if ($fs === 'all' && $st === 'off') continue;
-    if ($fb && (int)$e['branch_id'] !== $fb) continue;
-    if ($fd !== '' && strcasecmp($e['department'], $fd) !== 0) continue;
-    if ($q !== '' && stripos($e['name'] . ' ' . $e['code'] . ' ' . $e['designation'], $q) === false) continue;
-    $rows[] = $e;
-}
+[$rows, $counts] = emp_list($db->query('SELECT * FROM employee ORDER BY name')->fetchAll(), $u, $today, ['q' => $q, 'b' => $fb, 'd' => $fd, 's' => $fs], $canEdit);
+$counts += ['off' => 0];
 $depts = array_values(array_unique(array_filter(array_column($db->query('SELECT department FROM employee')->fetchAll(), 'department'))));
 sort($depts);
 ui_head('Employee master', $u, 'employees');
