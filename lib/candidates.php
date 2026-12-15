@@ -15,7 +15,8 @@ const CAND_STAGES = ['new' => 'Application received', 'screening' => 'Applicatio
 const CAND_STEPS = ['Application received', 'Shortlisted', 'Interview', 'Offer made', 'Offer accepted', 'Joined'];
 const CAND_FIELDS = ['phone' => ['Mobile', 20], 'city' => ['Current city', 80], 'cur_title' => ['Current designation', 100], 'cur_company' => ['Current company', 120],
                      'total_exp' => ['Total experience (years)', 5], 'notice_days' => ['Notice period (days)', 4], 'qualification' => ['Highest qualification', 160], 'skills' => ['Key skills', 600]];
-const CAND_DEFAULTS = ['manage_roles' => ['SUPERADMIN', 'HRMANAGER', 'HRRECRUIT'], 'link_days' => 60];
+const CAND_DEFAULTS = ['manage_roles' => ['SUPERADMIN', 'HRMANAGER', 'HRRECRUIT'], 'link_days' => 60,
+                       'doc_items' => ['slips', 'bank', 'id_front', 'id_back', 'tax_id', 'edu_school', 'edu_grad', 'edu_pg', 'certs'], 'doc_file_mb' => 8];
 
 /* ---------------- pure ---------------- */
 
@@ -47,7 +48,12 @@ function cand_detail_check(array $in): array {
 function cand_settings(): array { $s = module_states()['candidates']['settings'] ?? []; return array_replace(CAND_DEFAULTS, array_intersect_key($s, CAND_DEFAULTS)); }
 function cand_settings_check(array $in, array $roles): array {
     $o = ['manage_roles' => array_values(array_intersect(array_keys($roles), (array)($in['manage_roles'] ?? []))), 'link_days' => max(1, min(180, (int)($in['link_days'] ?? 60)))];
-    return [$o, $o['manage_roles'] ? [] : ['Pick at least one role that manages candidate access.']];
+    $keys = ['slips', 'bank', 'id_front', 'id_back', 'tax_id', 'edu_school', 'edu_grad', 'edu_pg', 'certs'];   // = CD_KEYS
+    $o['doc_items'] = isset($in['doc_items']) || isset($in['doc_form']) ? array_values(array_intersect($keys, (array)($in['doc_items'] ?? []))) : CAND_DEFAULTS['doc_items'];
+    $o['doc_file_mb'] = max(1, min(20, (int)($in['doc_file_mb'] ?? 8)));
+    $e = $o['manage_roles'] ? [] : ['Pick at least one role that manages candidate access.'];
+    if (!$o['doc_items']) $e[] = 'Pick at least one document asked by default.';
+    return [$o, $e];
 }
 function cand_can(array $u): bool { return has_role($u, ...cand_settings()['manage_roles']); }
 function cand_need(array $u): void { if (!cand_can($u)) throw new RuntimeException('Your role does not manage candidate access.'); }

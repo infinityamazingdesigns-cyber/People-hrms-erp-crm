@@ -30,7 +30,7 @@ const KYC_FIELDS = [
 const KYC_BANK = ['bank_holder', 'bank_acct', 'bank_code'];
 const KYC_OWN_FULL = ['social_id'];
 const KYC_DOCS = ['tax_id' => 'Tax ID card', 'national_id' => 'National ID card', 'bank' => 'Cheque / passbook / bank statement',
-    'social_id' => 'Social security document', 'photo' => 'Photograph', 'education' => 'Education certificate', 'experience' => 'Experience / relieving letter', 'other' => 'Other'];
+    'social_id' => 'Social security document', 'photo' => 'Photograph', 'education' => 'Education certificate', 'experience' => 'Experience / relieving letter', 'payslip' => 'Salary slip', 'other' => 'Other'];
 const KYC_DOC_MAX = 5 * 1024 * 1024;
 const KYC_HR_ROLES = ['SUPERADMIN', 'HRMANAGER', 'HROPS'];
 const KYC_BANK_ROLES = ['SUPERADMIN', 'HRMANAGER'];
