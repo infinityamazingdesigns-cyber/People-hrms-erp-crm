@@ -3,8 +3,8 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../lib/bootstrap.php';
-require_once __DIR__ . '/../lib/mail.php';
-$db = pdo();
-$r = mail_drain($db, null, null, 100);
-kv_set($db, 'mail_job_last', json_encode(['at' => time()] + $r));
-echo "sent {$r['sent']}, failed {$r['failed']}, waiting {$r['waiting']}\n";
+require_once __DIR__ . '/../lib/jobs.php';
+// Same runner as the site and tools/jobs.php, so the Background jobs screen shows this run.
+[$ran, $ok, $msg] = jobs_run_one(pdo(), 'mail', 'cron', true);
+echo ($ran ? ($ok ? '' : 'FAILED ') : 'skipped – ') . $msg . "\n";
+exit($ok ? 0 : 1);

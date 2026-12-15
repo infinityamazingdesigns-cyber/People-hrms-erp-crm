@@ -4,7 +4,8 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../lib/bootstrap.php';
-require_once __DIR__ . '/../lib/approvals.php';
-if (!module_on('approvals')) exit;
-[$r, $e, $d] = appr_tick(pdo());
-echo "$r reminder(s), $e escalation(s), $d weekly summary(ies)\n";
+require_once __DIR__ . '/../lib/jobs.php';
+// Same runner as the site and tools/jobs.php, so the Background jobs screen shows this run.
+[$ran, $ok, $msg] = jobs_run_one(pdo(), 'approvals', 'cron', true);
+echo ($ran ? ($ok ? '' : 'FAILED ') : 'skipped – ') . $msg . "\n";
+exit($ok ? 0 : 1);

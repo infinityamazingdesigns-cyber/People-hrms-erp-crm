@@ -152,6 +152,11 @@ A product for **any** organisation. Nothing in this repository may belong to one
   plus the login's own day strip), My day (`ck_myday()` from `hm_payload()`: own punches, urgent tasks, own requests with their
   step, notices, announcements, quick actions, own waiting alerts — own data only), Simple (modules). "Auto" = `ck_auto_home()`:
   cockpit for Super Admin, CEO and anyone with the HR dashboard; My day otherwise. Tests CKP08–CKP09, WEB28.
+- **Background jobs** (`lib/jobs.php`, `admin/jobs.php`, `tools/jobs.php`): every reminder / alert / outbox job is one line in
+  `jobs_catalog()` (label, module, interval, lib, runner) and runs after a page has been sent (PHP-FPM / LiteSpeed hand the
+  page over first; others run a few quick jobs), at most once a minute site-wide, each job claimed atomically; optional cron
+  `tools/jobs.php`; setting `jobs_mode` page / cron. A new scheduled job = one catalog line, never a new cron script.
+  Tests JOB01–JOB07.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

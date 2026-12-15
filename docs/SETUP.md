@@ -12,30 +12,20 @@ PHP 8.1+ (pdo_mysql, openssl, mbstring, fileinfo), MySQL 5.7+ / MariaDB 10.4+, H
 4. `install.php` then answers "Not found". Keep `config.php` out of Git; back it up — losing `seal_key` makes sealed
    ID / bank data unreadable.
 
-## Scheduled jobs (cron)
-Each job is CLI-only (`tools/` is blocked from the web), does nothing while its module is off, and is safe to run more
-often than listed — every reminder is sent once per item.
+## Background jobs (no cron needed)
+Reminders, alerts and the email outbox run by themselves: right after someone opens a page, the site runs whatever is
+due (at most once a minute for the whole site, one run of a job at a time). On PHP-FPM and LiteSpeed the visitor never
+waits; on servers that cannot hand the page over early, only a few quick jobs run per page. Admin → Modules →
+**Background jobs** (Super Admin) shows each job, its last run and result, failures and **Run now**, and switches between
+"Pages run them" and "Only cron runs them".
 
-| Job | How often | What it does |
-|---|---|---|
-| `php tools/mail_drain.php` | every 5 minutes | Sends queued email and retries failures (Email & 2-step). |
-| `php tools/task_remind.php` | every minute | Task reminders that are due (Tasks). |
-| `php tools/mv_alerts.php` | every 5 minutes | Staff out longer than the limit or at shift end (Staff movement). |
-| `php tools/vb_repeat.php` | hourly | Monthly drafts of repeating vendor bills, bills falling due (Vendor bills). |
-| `php tools/appr_tick.php` | hourly | Approval reminders, escalation and the weekly summary (Approval matrix). |
-| `php tools/qc_alerts.php` | hourly | Overdue CAPA actions, cases with no update, cases nobody took (Complaints & CAPA). |
-| `php tools/ct_alerts.php` | daily | Agreements and party documents ending soon (Third parties & contracts). |
-
-Example crontab (`/path` = the site folder):
+A cron line is optional and runs jobs on time even when nobody is using the site:
 ```
-*/5 * * * * php /path/tools/mail_drain.php
-* * * * *   php /path/tools/task_remind.php
-*/5 * * * * php /path/tools/mv_alerts.php
-7 * * * *   php /path/tools/vb_repeat.php
-17 * * * *  php /path/tools/appr_tick.php
-13 * * * *  php /path/tools/qc_alerts.php
-20 6 * * *  php /path/tools/ct_alerts.php
+* * * * *   php /path/tools/jobs.php
 ```
+`php tools/jobs.php --now` runs every job now; `--job=mail` one job. The older one-job scripts (`mail_drain.php`,
+`task_remind.php`, `mv_alerts.php`, `vb_repeat.php`, `appr_tick.php`, `qc_alerts.php`, `ct_alerts.php`) still work and
+go through the same runner. A job does nothing while its module is off, and every reminder is sent once per item.
 
 ## Staging copy
 A second folder + database, `config.php` with `'stage' => true`: no email, WhatsApp or notifications leave it and
