@@ -124,6 +124,10 @@ A product for **any** organisation. Nothing in this repository may belong to one
   **Colour themes** (`ORG_THEMES` in `lib/org.php`, `wa_theme()`, `api/v1/prefs.php`): preset themes (brand = the organisation's
   own colours) in light / dark / system; the organisation default is setting `web_theme`; each login keeps its own pick in
   `user_pref` `web_look` (POST + CSRF, own login only; an access preview's pick is never saved). Tests WEB18–WEB22.
+  **Cockpit Home** (`/home`, `api/v1/cockpit.php`, `lib/cockpit.php`): health index + scores, the brief and the late /
+  coming-up alerts only behind the HR dashboard's gate (`mis_payload`); number cards only behind Dashboards' gate
+  (`dash_allowed` + `dash_build`, money cards for money roles, the login's saved order); "waiting" alerts from `hm_waiting()`
+  for every login. Scores are rules with their "how" line, never AI. A new score = one line in `ck_scores()`. Tests CKP01–CKP07.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

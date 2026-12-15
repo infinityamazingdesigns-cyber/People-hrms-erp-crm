@@ -64,3 +64,17 @@ export type EmpList = {
 export type EmpFilter = { q?: string; b?: number; d?: string; s?: 'roll' | 'notice' | 'left' | 'all' | 'off' };
 
 export const listEmployees = (f: EmpFilter) => apiGet<EmpList>('employees.php', f);
+
+/* ---------- Cockpit (Home) ---------- */
+export type Level = 'high' | 'medium' | 'low';
+export type Cockpit = {
+  index: number | null;
+  scores: { key: string; label: string; score: number; how: string }[];
+  alerts: { label: string; count: number; link: string; level: Level }[];
+  totals: Record<Level, number>;
+  brief: string[];
+  cards: { key: string; area: string; title: string; value: string; sub: string; tone: 'ok' | 'warn' | 'bad'; bars: [string, number][]; link: string }[];
+  period: { key: string; label: string; from: string; to: string } | null;
+  parts: { health: boolean; cards: boolean };
+};
+export const getCockpit = (p?: string) => apiGet<Cockpit>('cockpit.php', { p });
