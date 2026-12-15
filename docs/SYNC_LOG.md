@@ -76,3 +76,4 @@
 | 2026-12-14 | Price book: price lines, margin ladder + floors, commodity recipes, repricing, quotation floor rule | crm/lib/price_list.php, margin_rule.php, commodity.php | categories/units from CRM products; floor via Approval matrix; rate feed not ported |
 | 2026-12-15 | Courier register (in / out, photos, hand-over, voice alert) | lib/courier.php, courier.php, my_couriers.php | companies and 'For' list → settings; one pending limit |
 | 2026-12-15 | Candidate documents before the offer (ask, upload, bank, verify, copy to KYC) | lib/candidate_docs.php, candidate.php, candidates.php | labels from the country KYC pack; default list + file size → settings |
+| 2026-12-15 | Uniform, PPE & quarters (stock ledger, slips, instruction, confirmation, quarters) + Stationery requests (approval matrix) | app/app.html vUnif, lib/uniform_access.php, lib/stationery.php, my_stationery.php | per-login rights → role settings; Excel imports not ported |

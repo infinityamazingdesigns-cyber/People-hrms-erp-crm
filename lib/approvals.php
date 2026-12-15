@@ -25,6 +25,7 @@ const APPR_TYPES = [
     'claim'       => ['label' => 'Expense claim', 'module' => 'claims'],
     'pur_invoice' => ['label' => 'Purchase invoice (payment)', 'module' => 'purchase'],
     'quote_floor' => ['label' => 'Quotation below the price floor', 'module' => 'pricebook'],
+    'stationery'  => ['label' => 'Stationery request', 'module' => 'stationery'],
 ];
 const APPR_STATUS = ['open' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Rejected', 'returned' => 'Returned to the maker'];
 const APPR_STEPS_MAX = 5;
