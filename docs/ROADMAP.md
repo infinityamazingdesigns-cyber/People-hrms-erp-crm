@@ -46,6 +46,7 @@ Generated from `config/modules.php`. Order of porting: see `PORTING.md`.
 - [x] Uniform, PPE & quarters (`uniform`)
 - [x] Stationery requests (`stationery`)
 - [x] Office registers (`officereg`)
+- [x] Celebration cards (`celebrate`)
 - [x] Announcement board (`board`)
 - [x] Team chat (`talk`)
 - [x] Video meetings (`meet`)
