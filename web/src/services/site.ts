@@ -2,10 +2,14 @@
 
 export type MenuItem = { key: string; name: string; href?: string; route?: string };
 export type MenuGroup = { key: string; name: string; items: MenuItem[] };
+export type ThemeMode = 'light' | 'dark' | 'auto';
+export type ThemeChoice = { key: string; label: string; primary: string; accent: string };
+export type Theme = { key: string; primary: string; accent: string; mode: ThemeMode; orgDefault: string; choices: ThemeChoice[] };
 export type Me = {
   user: { name: string; username: string; roles: string[]; owner: boolean; preview: string | null };
   org: { name: string; logo: string; primary: string; accent: string };
   menu: MenuGroup[];
+  theme: Theme;
   csrf: string;
   version: string;
 };

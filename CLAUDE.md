@@ -121,6 +121,9 @@ A product for **any** organisation. Nothing in this repository may belong to one
   `api_fail()`. A rebuilt screen reuses the classic page's rule function (e.g. `emp_list()` serves both Employee master lists)
   and sends only the classic screen's columns. Rebuilt so far: Employee master list (`api/v1/employees.php`; record, add,
   import and CSV still open the classic page). Tests WEB10–WEB17.
+  **Colour themes** (`ORG_THEMES` in `lib/org.php`, `wa_theme()`, `api/v1/prefs.php`): preset themes (brand = the organisation's
+  own colours) in light / dark / system; the organisation default is setting `web_theme`; each login keeps its own pick in
+  `user_pref` `web_look` (POST + CSRF, own login only; an access preview's pick is never saved). Tests WEB18–WEB22.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

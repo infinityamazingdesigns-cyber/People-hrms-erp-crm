@@ -58,3 +58,34 @@ function wa_org(string $name, string $logo, string $primary, string $accent): ar
         'accent'  => $hex($accent, '#F2B705'),
     ];
 }
+
+const WA_MODES = ['light', 'dark', 'auto'];
+
+/** Pure: a login's saved look ({theme, mode}) cleaned; unknown values dropped. */
+function wa_pref_clean(array $in): array {
+    $out = [];
+    if (isset($in['theme']) && is_string($in['theme']) && isset(ORG_THEMES[$in['theme']])) $out['theme'] = $in['theme'];
+    if (isset($in['mode']) && is_string($in['mode']) && in_array($in['mode'], WA_MODES, true)) $out['mode'] = $in['mode'];
+    return $out;
+}
+
+/** Pure: the look to draw — the login's own pick, else the organisation's default theme; brand = organisation colours. */
+function wa_theme(string $orgTheme, array $mine, string $orgPrimary, string $orgAccent): array {
+    $key = $mine['theme'] ?? (isset(ORG_THEMES[$orgTheme]) ? $orgTheme : 'brand');
+    $org = wa_org('', '', $orgPrimary, $orgAccent);
+    $choices = [];
+    foreach (ORG_THEMES as $k => [$label, $p, $a]) $choices[] = ['key' => $k, 'label' => $label, 'primary' => $k === 'brand' ? $org['primary'] : $p, 'accent' => $k === 'brand' ? $org['accent'] : $a];
+    $pick = array_values(array_filter($choices, fn($c) => $c['key'] === $key))[0];
+    return ['key' => $key, 'primary' => $pick['primary'], 'accent' => $pick['accent'], 'mode' => $mine['mode'] ?? 'auto',
+            'orgDefault' => isset(ORG_THEMES[$orgTheme]) ? $orgTheme : 'brand', 'choices' => $choices];
+}
+
+/** The login's saved look (user_pref k = 'web_look'). */
+function wa_pref_get(PDO $db, int $uid): array {
+    try { $q = $db->prepare("SELECT v FROM user_pref WHERE user_id = ? AND k = 'web_look'"); $q->execute([$uid]); return wa_pref_clean((array)(json_decode((string)$q->fetchColumn(), true) ?: [])); }
+    catch (Throwable $e) { return []; }
+}
+
+function wa_pref_set(PDO $db, int $uid, array $pref): void {
+    $db->prepare("INSERT INTO user_pref (user_id, k, v) VALUES (?, 'web_look', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)")->execute([$uid, json_encode(wa_pref_clean($pref))]);
+}

@@ -2,9 +2,7 @@
 import {
   AppstoreOutlined,
   LogoutOutlined,
-  MoonOutlined,
   RollbackOutlined,
-  SunOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import type { MenuDataItem } from '@ant-design/pro-components';
@@ -16,30 +14,38 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/en';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import type React from 'react';
-import { ErrorBoundary, OfflineBanner } from '@/components';
+import { ErrorBoundary, OfflineBanner, ThemePicker } from '@/components';
 import HeaderDropdown from '@/components/HeaderDropdown';
-import { fetchMe, type Me, site } from '@/services/site';
+import { fetchMe, type Me, site, type Theme } from '@/services/site';
 
 dayjs.extend(relativeTime);
 dayjs.locale('en');
 
-type Dark = boolean;
 const THEME_KEY = 'wn-theme'; // shared with the classic shell (assets/shell.js): 'dark' | 'light' | unset
 
-function readDark(): Dark {
-  try {
-    const t = localStorage.getItem(THEME_KEY);
-    if (t) return t === 'dark';
-  } catch {}
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+const sysDark = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+const isDark = (t?: Theme) => (t?.mode === 'auto' || !t ? sysDark() : t.mode === 'dark');
+
+/** A very dark brand colour is lifted towards white in dark mode, so links and tabs stay readable. */
+function forDark(hex: string): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const lum = ch.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const L = 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2];
+  if (L >= 0.12) return hex;
+  const mix = L < 0.04 ? 0.55 : 0.35;
+  return `#${ch.map((v) => Math.round(v + (255 - v) * mix).toString(16).padStart(2, '0')).join('')}`;
 }
 
-export type InitialState = { me?: Me; dark: Dark };
+export type InitialState = { me?: Me; theme?: Theme };
 
 export async function getInitialState(): Promise<InitialState> {
   const me = await fetchMe();
   if (me) document.title = me.org.name || 'WorkNest HR';
-  return { me, dark: readDark() };
+  return { me, theme: me?.theme };
 }
 
 /** Server menu → Pro menu. Classic pages keep their href; rebuilt screens use their route. */
@@ -61,19 +67,32 @@ function toMenu(me?: Me): MenuDataItem[] {
 export const layout: RunTimeLayoutConfig = ({ initialState, setInitialState }) => {
   const st = initialState as InitialState | undefined;
   const me = st?.me;
-  const dark = !!st?.dark;
-  const toggleDark = () => {
-    const nx = !dark;
+  const theme = st?.theme;
+  const dark = isDark(theme);
+  const base = theme?.primary ?? me?.org.primary;
+  const primary = base && dark ? forDark(base) : base;
+  const setTheme = (t: Theme) => {
     try {
-      localStorage.setItem(THEME_KEY, nx ? 'dark' : 'light');
+      if (t.mode === 'auto') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, t.mode);
     } catch {}
-    setInitialState((s) => ({ ...(s as InitialState), dark: nx }));
+    setInitialState((s) => ({ ...(s as InitialState), theme: t }));
   };
   return {
     title: me?.org.name || 'WorkNest HR',
     logo: me?.org.logo || false,
     navTheme: dark ? 'realDark' : 'light',
-    colorPrimary: me?.org.primary,
+    colorPrimary: primary,
+    token: primary
+      ? {
+          sider: {
+            colorTextMenuSelected: primary,
+            colorBgMenuItemSelected: `${primary}1F`,
+            colorTextMenuItemHover: primary,
+          },
+          header: { colorTextMenuSelected: primary },
+        }
+      : undefined,
     menu: { locale: false, params: { v: me?.version }, request: async () => toMenu(me) },
     menuItemRender: (item, dom) => {
       const href = (item as MenuDataItem & { href?: string }).href;
@@ -84,9 +103,7 @@ export const layout: RunTimeLayoutConfig = ({ initialState, setInitialState }) =
       <Tooltip key="classic" title="Classic view">
         <Button type="text" icon={<RollbackOutlined />} aria-label="Classic view" href={site('index.php')} />
       </Tooltip>,
-      <Tooltip key="theme" title={dark ? 'Light' : 'Dark'}>
-        <Button type="text" icon={dark ? <SunOutlined /> : <MoonOutlined />} aria-label="Light or dark" onClick={toggleDark} />
-      </Tooltip>,
+      theme && me && <ThemePicker key="theme" theme={theme} csrf={me.csrf} preview={!!me.user.preview} onChange={setTheme} />,
     ],
     avatarProps: me
       ? {
@@ -119,7 +136,7 @@ export const layout: RunTimeLayoutConfig = ({ initialState, setInitialState }) =
         locale={enUS}
         theme={{
           algorithm: dark ? antTheme.darkAlgorithm : antTheme.defaultAlgorithm,
-          token: me ? (dark ? { colorPrimary: me.org.primary } : { colorPrimary: me.org.primary, colorLink: me.org.primary }) : {},
+          token: primary ? { colorPrimary: primary, colorLink: primary } : {},
         }}
       >
         {me?.user.preview && (

@@ -13,6 +13,7 @@ echo json_encode([
     'user'    => wa_user($u),
     'org'     => wa_org(org('name'), org('logo'), org('color_primary'), org('color_accent')),
     'menu'    => wa_menu(module_menu($u), MODULE_GROUPS),
+    'theme'   => wa_theme(org('web_theme'), empty($u['preview']) ? wa_pref_get(pdo(), (int)$u['id']) : [], org('color_primary'), org('color_accent')),
     'csrf'    => $csrf,
     'version' => WN_VERSION,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
