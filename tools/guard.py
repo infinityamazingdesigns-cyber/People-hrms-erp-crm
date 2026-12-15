@@ -24,6 +24,7 @@ SKIP_SELF = {"tools/guard.py"}
 BLOCK_FILES = re.compile(r"(^|/)(config\.php|\.env(\..*)?|.*\.(pem|key|p12|pfx|sqlite|db|bak)|.*vault.*\.json|.*export.*\.(csv|xlsx|json))$", re.I)
 TEXT_EXT = re.compile(r"\.(php|js|css|html|md|json|sql|txt|yml|yaml|py|sh|htaccess|xml|csv)$|(^|/)\.htaccess$", re.I)
 
+HEX_HASH = re.compile(r"\b[0-9a-f]{32,64}\b")
 RULES = [
     ("reference organisation name", re.compile(r"\bS\s?R\s?P\b|Crane\s+Controls|srpcrane|srppeople|materialhandlingsystems", re.I)),
     ("reference employee code", re.compile(r"\bSRP[A-Z_]{1,4}\d{1,5}\b", re.I)),
@@ -80,6 +81,7 @@ def main():
             for no, line in enumerate(fh, 1):
                 if ALLOW_LINE.search(line):
                     continue
+                line = HEX_HASH.sub("", line)          # commit / file hashes are not numbers
                 for label, rx in RULES:
                     if rx.search(line):
                         problems.append(f"{rel}:{no}: {label}")
