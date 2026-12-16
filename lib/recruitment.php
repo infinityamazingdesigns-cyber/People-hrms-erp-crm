@@ -4,7 +4,9 @@
 // Pure functions first (testable without a database), then the database half.
 declare(strict_types=1);
 
+require_once __DIR__ . '/employees.php';
 require_once __DIR__ . '/rc_interviews.php';
+require_once __DIR__ . '/rc_find.php';
 
 const RC_STAGES = ['new' => 'New application', 'screening' => 'Screening', 'shortlisted' => 'Shortlisted', 'interview' => 'Interview',
                    'offer' => 'Offer made', 'accepted' => 'Offer accepted', 'joined' => 'Joined',

@@ -18,6 +18,7 @@ const PRD_DEFAULTS = [
     'entry_roles' => ['PRODHEAD'], 'money_roles' => ['SUPERADMIN'], 'view_roles' => ['HRMANAGER', 'CEO'],
     'std_centi' => 800, 'ot_permille' => 1000, 'first_month' => '', 'prefix' => 'PW',
     'ded_labels' => ['Social security (employee share)', 'Health insurance (employee share)', 'Professional tax'],
+    'banks' => [], 'letter' => '',   // bank account request letter: "Bank | branch line" list, own wording ('' = built-in)
 ];
 
 /* ---------------- pure ---------------- */
@@ -33,6 +34,9 @@ function prd_settings_check(array $in, array $roles): array {
     if (!is_numeric($m) || (float)$m < 1 || (float)$m > 4) $e[] = 'Overtime multiplier is 1 to 4.';
     $f = trim((string)($in['first_month'] ?? '')); $o['first_month'] = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $f) ? $f : '';
     $o['prefix'] = substr(strtoupper((string)preg_replace('/[^A-Za-z]/', '', (string)($in['prefix'] ?? 'PW'))), 0, 4) ?: 'PW';
+    require_once __DIR__ . '/prd_letter.php';
+    $o['banks'] = array_map(fn($b) => $b[0] . ($b[1] !== '' ? ' | ' . $b[1] : ''), prd_banks_parse((string)($in['banks'] ?? '')));
+    $o['letter'] = mb_substr(str_replace("\r", '', trim((string)($in['letter'] ?? ''))), 0, 4000);
     $o['ded_labels'] = []; foreach ([0, 1, 2] as $i) $o['ded_labels'][$i] = mb_substr(trim((string)($in['ded_labels'][$i] ?? '')), 0, 40) ?: PRD_DEFAULTS['ded_labels'][$i];
     return [$o, $e];
 }

@@ -4,6 +4,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../../lib/bootstrap.php';
 require_once WN_ROOT . '/lib/production.php';
+require_once WN_ROOT . '/lib/prd_letter.php';
 $u = module_require('production');
 $db = pdo(); $x = prd_ctx($u); $R = $x['R']; $set = $x['set']; $uid = (int)$u['id']; $isAdmin = has_role($u, 'SUPERADMIN'); $today = date('Y-m-d');
 $ym = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string)($_REQUEST['ym'] ?? '')) ? (string)$_REQUEST['ym'] : date('Y-m');
@@ -51,6 +52,36 @@ if ($view === 'csv' && $R['money']) {
         prd_money($p['in']['adv_recover']), prd_money($p['in']['ded_a']), prd_money($p['in']['ded_b']), prd_money($p['in']['ded_c']), prd_money($p['in']['other_ded']), prd_money($p['net']), prd_money($p['adv_after'])])) . "\r\n"; }
     audit($uid, 'prd_export', $ym); exit;
 }
+if ($view === 'bankletter' && $R['entry'] && isset($W[(string)($_GET['code'] ?? '')])) {
+    // Bank account request letter: a print view, nothing stored (lib/prd_letter.php)
+    require_once WN_ROOT . '/lib/prd_letter.php';
+    $w = $W[(string)$_GET['code']]; $banks = prd_banks_parse($set['banks']); $bk = (string)($_GET['bank'] ?? '0');
+    $bank = ctype_digit($bk) && isset($banks[(int)$bk]) ? $banks[(int)$bk] : [mb_substr(trim((string)($_GET['bank_name'] ?? '')), 0, 80), mb_substr(trim((string)($_GET['bank_branch'] ?? '')), 0, 120)];
+    $head = ($_GET['head'] ?? 'off') === 'on';
+    $text = prd_letter_text((string)$set['letter'], prd_letter_vars($w, $bank, (string)(org('legal_name') ?: org('name')), $today));
+    audit($uid, 'prd_bank_letter', $w['code']);
+    header('Content-Type: text/html; charset=utf-8'); ?>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Bank account request · <?= h($w['name']) ?></title><meta name="robots" content="noindex">
+<style>body{margin:0;background:#E9ECF1;font:15px/1.55 system-ui,Segoe UI,Roboto,sans-serif;color:#111}.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #D6DBE3;position:sticky;top:0}
+.bar label{font-size:13px}.bar input,.bar select{font:inherit;font-size:13px;padding:4px 6px}.bar button,.bar a{font:inherit;font-size:13px;padding:6px 12px;border-radius:6px;border:1px solid #1D2B53;background:#1D2B53;color:#fff;text-decoration:none;cursor:pointer}.bar a{background:#fff;color:#1D2B53}
+.page{width:210mm;min-height:297mm;margin:16px auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12);padding:0 20mm;box-sizing:border-box;display:flex;flex-direction:column}
+.hd{height:38mm;display:flex;align-items:center;gap:14px;border-bottom:2px solid #1D2B53}.hd img{max-height:22mm;max-width:45mm}.hd b{font-size:19px;display:block}.hd small{color:#444}
+.ft{height:18mm;margin-top:auto;border-top:1px solid #999;font-size:11.5px;color:#444;display:flex;align-items:center}.blank .hd,.blank .ft{visibility:hidden}
+.body{white-space:pre-wrap;padding:10mm 0;outline:none;flex:1}.hint{font-size:12px;color:#555}
+@media print{body{background:#fff}.bar,.hint{display:none}.page{margin:0;box-shadow:none}@page{size:A4;margin:0}}</style></head><body>
+<form class="bar" method="get"><input type="hidden" name="view" value="bankletter"><input type="hidden" name="code" value="<?= h($w['code']) ?>">
+<b><?= h($w['name']) ?></b>
+<label>Bank <select name="bank" onchange="this.form.submit()"><?php foreach ($banks as $i => $b): ?><option value="<?= $i ?>"<?= (string)$i === $bk ? ' selected' : '' ?>><?= h($b[0] . ($b[1] !== '' ? ' — ' . $b[1] : '')) ?></option><?php endforeach; ?>
+<option value="other"<?= !ctype_digit($bk) || !isset($banks[(int)$bk]) ? ' selected' : '' ?>>Other bank (type it)</option></select></label>
+<?php if (!ctype_digit($bk) || !isset($banks[(int)$bk])): ?><input name="bank_name" value="<?= h($bank[0]) ?>" placeholder="Bank name"><input name="bank_branch" value="<?= h($bank[1]) ?>" placeholder="Branch, city"><?php endif; ?>
+<label>Letterhead <select name="head" onchange="this.form.submit()"><option value="off"<?= $head ? '' : ' selected' ?>>Without — print on letterhead paper</option><option value="on"<?= $head ? ' selected' : '' ?>>With — print on plain paper</option></select></label>
+<button type="submit">Show</button> <button type="button" onclick="window.print()">Print / Save as PDF</button> <a href="index.php?view=worker&code=<?= h(urlencode($w['code'])) ?>">Back</a>
+<span class="hint">Click the letter to change any word (type the address) before printing. Nothing is saved.</span></form>
+<div class="page<?= $head ? '' : ' blank' ?>"><div class="hd"><?php if (str_starts_with(org('logo'), 'data:image/')): ?><img src="<?= h(org('logo')) ?>" alt=""><?php endif; ?><div><b><?= h((string)(org('legal_name') ?: org('name'))) ?></b><small><?= h((string)org('address')) ?></small></div></div>
+<div class="body" contenteditable="true" spellcheck="false"><?= h($text) ?></div>
+<div class="ft"><?= h(implode(' · ', array_filter([(string)org('name'), (string)org('address')]))) ?></div></div></body></html>
+<?php exit;
+}
 ui_head('Production workers', $u, 'production');
 $tab = fn(string $k, string $l) => '<a class="btn sm' . ($view === $k ? '' : ' ghost') . '" href="?view=' . $k . '&ym=' . $ym . '">' . h($l) . '</a> ';
 $monthBar = fn(string $v) => '<form class="card row" style="flex-wrap:wrap"><input type="hidden" name="view" value="' . $v . '">Month <input type="month" name="ym" value="' . h($ym) . '" aria-label="Month"><button class="btn sm">Show</button>' . ($locked ? ' <b>Confirmed — locked</b>' : '') . '</form>'; ?>
@@ -90,7 +121,8 @@ $monthBar = fn(string $v) => '<form class="card row" style="flex-wrap:wrap"><inp
 <form method="post" class="card"><?= csrf_field() ?><input type="hidden" name="a" value="worker"><h3>Add a worker</h3><?php $wf($f, ''); ?><button class="btn sm">Add</button></form><?php endif; ?>
 
 <?php elseif ($view === 'worker' && isset($W[(string)($_GET['code'] ?? '')])): $c = (string)$_GET['code']; $w = $W[$c]; $f = $_SESSION['prd_form'] ?? []; unset($_SESSION['prd_form']); $e = $f ?: $w; ?>
-<div class="card"><h2><?= h($w['name']) ?> <span class="muted"><?= h($c) ?></span></h2><p><?= h(implode(' · ', array_filter([$bn[$w['branch_id']] ?? '', $w['dept'], $w['skill'], $w['doj'] ? 'joined ' . $w['doj'] : '', (int)$w['active'] ? '' : 'switched off — ' . $w['off_reason']]))) ?></p></div>
+<div class="card"><h2><?= h($w['name']) ?> <span class="muted"><?= h($c) ?></span></h2><p><?= h(implode(' · ', array_filter([$bn[$w['branch_id']] ?? '', $w['dept'], $w['skill'], $w['doj'] ? 'joined ' . $w['doj'] : '', (int)$w['active'] ? '' : 'switched off — ' . $w['off_reason']]))) ?></p>
+<?php if ($R['entry']): ?><p><a class="btn sm ghost" href="?view=bankletter&code=<?= h(urlencode($c)) ?>" target="_blank" rel="noopener">Bank account request letter</a></p><?php endif; ?></div>
 <?php if ($R['entry']): ?><form method="post" class="card"><?= csrf_field() ?><input type="hidden" name="a" value="worker"><input type="hidden" name="code" value="<?= h($c) ?>"><h3>Details</h3>
 <div class="grid"><label>Full name * <input name="name" value="<?= h((string)$e['name']) ?>" required></label><label>Name in local script <input name="name_local" value="<?= h((string)$e['name_local']) ?>"></label>
 <label>Father's / husband's name <input name="guardian" value="<?= h((string)$e['guardian']) ?>"></label><label>Gender <select name="gender"><?= $opts(array_combine(PRD_GENDERS, PRD_GENDERS), (string)$e['gender'], '—') ?></select></label>
@@ -139,7 +171,12 @@ $monthBar = fn(string $v) => '<form class="card row" style="flex-wrap:wrap"><inp
 <div class="row" style="flex-wrap:wrap"><?php foreach (role_labels() as $code => $n): ?><label><input type="checkbox" name="<?= $k ?>[]" value="<?= h($code) ?>"<?= in_array($code, $set[$k], true) ? ' checked' : '' ?>> <?= h($n) ?></label><?php endforeach; ?></div><?php endforeach; ?>
 <div class="grid"><label>Standard day (hours above it are overtime) <input name="std_hours" value="<?= h(prd_hrs((int)$set['std_centi'])) ?>"></label><label>Overtime multiplier (1 = same as the hourly rate) <input name="ot_multiplier" value="<?= h(rtrim(rtrim(number_format($set['ot_permille'] / 1000, 3, '.', ''), '0'), '.')) ?>"></label>
 <label>First month of production pay (blank = any) <input type="month" name="first_month" value="<?= h($set['first_month']) ?>"></label><label>Worker code starts with <input name="prefix" value="<?= h($set['prefix']) ?>" maxlength="4"></label>
-<?php foreach ([0, 1, 2] as $i): ?><label>Deduction <?= $i + 1 ?> label <input name="ded_labels[<?= $i ?>]" value="<?= h($set['ded_labels'][$i]) ?>"></label><?php endforeach; ?></div><button class="btn">Save</button></form>
+<?php foreach ([0, 1, 2] as $i): ?><label>Deduction <?= $i + 1 ?> label <input name="ded_labels[<?= $i ?>]" value="<?= h($set['ded_labels'][$i]) ?>"></label><?php endforeach; ?></div>
+<h3>Bank account request letter</h3>
+<label>Banks to pick from — one per line: <i>Bank name | branch, city</i><textarea name="banks" rows="4" style="width:100%"><?= h(implode("\n", (array)$set['banks'])) ?></textarea></label>
+<label>Your own wording (any language; blank = the built-in English letter). Placeholders: {title} {name} {rel} {guardian} {department} {doj} {mobile} {address} {org} {bank} {bank_branch} {date} {He} {his} {code}
+<textarea name="letter" rows="8" style="width:100%" placeholder="<?= h(PRD_LETTER_DEFAULT) ?>"><?= h((string)$set['letter']) ?></textarea></label>
+<button class="btn">Save</button></form>
 
 <?php elseif ($view === 'log' && $isAdmin): $L = $db->query('SELECT l.*, u.name AS who FROM prd_log l LEFT JOIN users u ON u.id = l.by_user ORDER BY l.id DESC LIMIT 300')->fetchAll(); ?>
 <div class="card"><table><tr><th>When</th><th>Who</th><th>What</th><th>Worker</th><th>Ref</th><th>Detail</th></tr><?php foreach ($L as $l): ?><tr><td><?= h(substr($l['at'], 0, 16)) ?></td><td><?= h((string)$l['who']) ?></td><td><?= h($l['what']) ?></td><td><?= h($l['code']) ?></td><td><?= h($l['ref']) ?></td><td><?= h($l['detail']) ?></td></tr><?php endforeach; ?></table></div>

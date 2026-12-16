@@ -176,6 +176,14 @@ A product for **any** organisation. Nothing in this repository may belong to one
   counts must match, an owner login must be in it, a newer version's backup refused, rows by column name — no SQL from the
   file), then one RENAME swaps all tables (replaced data kept as `old_` for Undo), everyone signed out. `schema_migrations`,
   `backup_log`, `restore_state` are never replaced. No foreign keys may be added (the swap relies on it). Tests BK01–BK09.
+- **Recruitment filters and sort** (`lib/rc_find.php`, Recruitment → All candidates, each position's board): several filters at
+  once (position, branch, stage, source, location, experience, notice, received dates; pay ranges and pay sorts only for
+  `data_allowed('pay')`), blanks never match a range and sort last; pure functions, read only. Test RCF01–RCF06.
+- **Worker bank account request letter** (`lib/prd_letter.php`, Production → worker → Bank account request letter): print view
+  only, nothing stored, audited `prd_bank_letter`; banks and own wording are Production settings — never a bank typed in code.
+  Test PW42.
+- **Courier receiver warnings**: the picker marks people with no linked login and shows department / branch; after a parcel is
+  recorded the desk is told plainly whether the person was notified (`cour_notified_msg()`). Test CO12.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings
