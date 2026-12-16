@@ -12,13 +12,28 @@ if ($done === $total && org('setup_done') !== '1') org_set('setup_done', '1', (i
 
 ui_head('Project guide', $u, 'guide');
 ?>
-<section class="card"><h2>Go-live checklist · <?= $done ?> of <?= $total ?></h2><p class="muted">Each line closes by itself once the step is done.</p>
-<?php foreach ($S as $sec => $rows): ?><h3><?= h($sec) ?></h3><ol class="check"><?php foreach ($rows as [$label, $ok, $href, $why]): ?>
-  <li class="<?= $ok ? 'ok' : '' ?>"><?= $ok === null ? '?' : ($ok ? '✓' : '○') ?> <?= h($label) ?><?php if (!$ok && $href !== ''): ?> <a href="<?= h($href) ?>">Open</a><?php endif; ?><?php if (!$ok): ?> <small class="muted"><?= h($why) ?></small><?php endif; ?></li>
-<?php endforeach; ?></ol><?php endforeach; ?></section>
+<style>.gl-bar{height:8px;border-radius:6px;background:#E6E9EF;overflow:hidden;margin:6px 0 14px}.gl-bar i{display:block;height:100%;background:#1F8A4C}
+.gl-sec{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}.gl-sec section{margin:0}
+.gl-li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:8px 0;border-top:1px solid #EEF0F3;align-items:start}.gl-li:first-of-type{border-top:0}
+.gl-i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid #C5CBD6;color:#6B7486}
+.gl-li.ok .gl-i{background:#1F8A4C;border-color:#1F8A4C;color:#fff}.gl-li.unk .gl-i{border-style:dashed}.gl-li.ok .gl-t{color:#5A6372}
+.gl-w{display:block;font-size:12.5px;color:#6B7486;margin-top:2px}.gl-d{font-size:12px;color:#5A6372;white-space:nowrap}</style>
+<section class="card"><h2>Go-live checklist · <?= $done ?> of <?= $total ?> done</h2>
+<div class="gl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="<?= $total ?>" aria-valuenow="<?= $done ?>"><i style="width:<?= $total ? round($done * 100 / $total) : 0 ?>%"></i></div>
+<p class="muted">Each line closes by itself once the step is done. Open goes straight to where it is done.<?= $done === $total ? ' <b>Everything is ready.</b>' : '' ?></p></section>
+<div class="gl-sec"><?php foreach ($S as $sec => $rows): $sd = count(array_filter($rows, fn($r) => $r[1] === true)); ?>
+<section class="card"><h3><?= h($sec) ?> <small class="muted"><?= $sd ?> / <?= count(array_filter($rows, fn($r) => $r[1] !== null)) ?></small></h3>
+<?php foreach ($rows as $r): [$label, $ok, $href, $why] = $r; $detail = $r[4] ?? ''; ?>
+  <div class="gl-li <?= $ok ? 'ok' : ($ok === null ? 'unk' : '') ?>"><span class="gl-i" aria-hidden="true"><?= $ok ? '✓' : ($ok === null ? '?' : '') ?></span>
+  <span class="gl-t"><?= h($label) ?><?= $ok === null ? ' <small class="muted">(cannot tell from here)</small>' : '' ?><?php if (!$ok): ?><span class="gl-w"><?= h($why) ?></span><?php endif; ?></span>
+  <span><?php if ($detail !== ''): ?><span class="gl-d"><?= h($detail) ?></span> <?php endif; ?><?php if (!$ok && $href !== ''): ?><a class="btn sm" href="<?= h($href) ?>">Open</a><?php endif; ?></span></div>
+<?php endforeach; ?></section><?php endforeach; ?></div>
 
 <section class="card" id="mail"><h2>Email</h2><p>Set one service in <code>config.php</code> (never in the repository): SMTP <code>mail_smtp_host</code>, <code>mail_smtp_port</code>, <code>mail_smtp_secure</code>, <code>mail_smtp_user</code>, <code>mail_smtp_pass</code>, <code>mail_from</code>; or a Google service account <code>mail_google_sa</code> + <code>mail_from</code>. Then test it on Email &amp; 2-step.</p></section>
-<section class="card" id="cron"><h2>Scheduled jobs</h2><pre><?php foreach ([['*/5 * * * *', 'mail_drain'], ['* * * * *', 'task_remind'], ['*/5 * * * *', 'mv_alerts'], ['7 * * * *', 'vb_repeat'], ['13 * * * *', 'qc_alerts'], ['20 6 * * *', 'ct_alerts']] as [$w, $j]) echo h(str_pad($w, 12) . ' php ' . realpath(WN_ROOT) . '/tools/' . $j . '.php') . "\n"; ?></pre></section>
+<section class="card" id="cron"><h2>Background jobs</h2><p>Reminders, alerts and the email outbox run by themselves after pages — no cron needed. See <a href="jobs.php">Background jobs</a>.
+An optional cron line runs them on time even when nobody is using the site:</p><pre><?= h('* * * * *    php ' . realpath(WN_ROOT) . '/tools/jobs.php') ?></pre></section>
+<section class="card" id="backup"><h2>Backup</h2><p>Every night, on the server (keeps 30 days; the database, config.php with the sealing key, and uploads). Keep a copy off the server.</p>
+<pre><?= h('30 2 * * *   sh ' . realpath(WN_ROOT) . '/deploy/backup.sh ' . realpath(WN_ROOT) . ' /path/to/backups') ?></pre></section>
 
 <section class="card"><h2>How access works</h2>
 <ol>

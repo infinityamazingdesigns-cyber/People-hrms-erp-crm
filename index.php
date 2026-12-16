@@ -18,7 +18,8 @@ $why = ['late' => 'Late', 'today' => 'Today', 'tomorrow' => 'Tomorrow', 'high' =
   <h2><?= h(md_greeting((int)date('G'))) ?>, <?= h(explode(' ', $u['name'])[0]) ?></h2>
   <p><?= h(date('l, j F Y')) ?></p>
   <?php if (is_superadmin($u) && org('setup_done') !== '1'): ?>
-    <p class="note">Setup is not finished. <a href="admin/guide.php">Open the setup checklist</a>.</p>
+    <?php require_once WN_ROOT . '/lib/golive.php'; [$glD, $glT] = gl_score(gl_steps(gl_facts(pdo()))); ?>
+    <p class="note">Setup: <?= $glD ?> of <?= $glT ?> steps done. <a href="admin/guide.php">Open the go-live checklist</a>.</p>
   <?php endif; ?>
 </section>
 <div class="hm">
