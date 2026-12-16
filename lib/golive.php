@@ -85,7 +85,7 @@ function gl_steps(array $f): array {
         ['Served over HTTPS', $f['https'], '', 'Passwords and records must never travel in the clear.'],
         ['Not a test machine (dev off) and not a staging copy', !$f['dev'] && !$f['stage'], '', 'A staging copy sends nothing; dev allows plain http.'],
         ['Sealing key in config.php, with a backup kept safe', $f['seal_key'], '', 'Losing it makes sealed ID and bank details unreadable.'],
-        ['A backup in the last 3 days', array_key_exists('backup', $f) ? ($f['backup'] !== null && $f['backup'] >= ($f['now'] ?? time()) - 3 * 86400) : null, 'guide.php#backup', 'Nightly backup of the database and config.php (deploy/backup.sh).'],
+        ['A backup in the last 3 days', array_key_exists('backup', $f) ? ($f['backup'] !== null && $f['backup'] >= ($f['now'] ?? time()) - 3 * 86400) : null, 'backup.php', 'Download an encrypted backup (Admin → Backup & restore) or run the nightly deploy/backup.sh.'],
         ['Privacy notice and terms saved', $f['legal'] > 0, 'legal.php', 'Until saved, a neutral starting text is shown.'],
         ['Audit log recording', $f['audit_ok'], 'audit.php', 'Every sign-in and change is kept.'],
     ];
