@@ -9,4 +9,6 @@ MYSQL_PWD="$DB_PASS" mysqldump --single-transaction --routines -h "$DB_HOST" -u 
 cp "$SITE/config.php" "$OUT/config-$D.php"; chmod 600 "$OUT/config-$D.php"
 [ -d "$SITE/uploads" ] && tar -czf "$OUT/uploads-$D.tgz" -C "$SITE" uploads
 find "$OUT" -type f -mtime +30 -delete
+# tell the site a backup was taken (the go-live checklist shows it)
+MYSQL_PWD="$DB_PASS" mysql -h "$DB_HOST" -u "$DB_USER" "$DB_NAME" -e "INSERT INTO app_kv (k, v) VALUES ('backup_last', NOW()) ON DUPLICATE KEY UPDATE v = VALUES(v)" || true
 echo "backup $D done"

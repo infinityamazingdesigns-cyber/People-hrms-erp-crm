@@ -164,6 +164,11 @@ A product for **any** organisation. Nothing in this repository may belong to one
   (writes nothing; plan sealed in the session, own login, 1 h) → Save ticked rows; same file again = "Same"; matched by code,
   a name must be the same person; own record and other branches left out; file never kept; `data_import` log counts only.
   Each kind behind its module and its HR rule. Tests DI01–DI08.
+- **Go-live checklist** (Project guide `admin/guide.php`, `lib/golive.php`): every line closes by itself from the database or
+  config.php (`gl_facts()` → pure `gl_steps()`), never ticked by hand; a switched-off module drops its lines; "cannot tell
+  here" lines are not counted; each open line says why and links to where it is done. The Super Admin's home shows "n of m"
+  until done. `deploy/backup.sh` records `backup_last` so the backup line can close. A new must-do step = one fact + one line.
+  Tests GL03–GL04, GL09–GL11.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

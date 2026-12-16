@@ -14,7 +14,9 @@ t('GL02 modules at install: all = every module; hr = the HR list with what it ne
 $f = ['org_named' => true, 'legal_name' => true, 'address' => true, 'logo' => true, 'support_email' => true, 'branches' => 2, 'branch_shift' => 2, 'departments' => 1, 'designations' => 1,
     'modules_on' => 5, 'hr_manager' => 1, 'approvers' => 2, 'employees' => 3, 'linked' => 3, 'leave_on' => true, 'leave_types' => 2, 'holidays_on' => false, 'holidays' => 0,
     'payroll_on' => true, 'ctc' => 3, 'finance_on' => false, 'fin_banks' => 0, 'fin_rule' => 0, 'mail' => true, 'mail_job' => null, 'legal' => 1, 'seal_key' => true,
-    'stage' => false, 'dev' => false, 'https' => true, 'audit_ok' => true];
+    'stage' => false, 'dev' => false, 'https' => true, 'audit_ok' => true,
+    'roles_given' => 2, 'leave_open' => 3, 'mail_sent' => 1, 'jobs' => true, 'attendance_on' => true, 'branch_geo' => 2, 'kyc_on' => true, 'kyc_hr' => 2, 'bank_ok' => 3,
+    'backup' => 1_800_000_000 - 3600, 'now' => 1_800_000_000];
 $S = gl_steps($f); [$d, $tt] = gl_score($S); $labels = array_merge(...array_map(fn($r) => array_column($r, 0), array_values($S)));
 t('GL03 go-live checklist: off modules left out, unknown steps not counted, every step has a reason', $d === $tt && !in_array("This year's holidays per branch", $labels, true)
     && in_array('Monthly CTC for everyone on payroll', $labels, true) && !array_filter(array_merge(...array_values($S)), fn($r) => $r[3] === ''));
@@ -31,3 +33,17 @@ t('GL07 deploy kit: internals blocked on the web, tests left out of packages, jo
     && str_contains(file_get_contents(WN_ROOT . '/deploy/cron-loop.sh'), 'php tools/jobs.php') && is_file(WN_ROOT . '/tools/jobs.php'));
 $dw = file_get_contents(WN_ROOT . '/.github/workflows/deploy.yml');
 t('GL08 deploy workflow never copies config.php, data or uploads and does nothing without its secrets', str_contains($dw, '--exclude config.php') && str_contains($dw, '--exclude uploads/') && str_contains($dw, '--exclude data/') && str_contains($dw, 'nothing to do'));
+require_once WN_ROOT . '/lib/jobs.php';
+$S3 = gl_steps(['kyc_hr' => 1, 'bank_ok' => 2, 'branch_geo' => 1, 'leave_open' => 0, 'backup' => null, 'jobs' => false, 'mail_sent' => 0] + $f); [$d3, $t3] = gl_score($S3);
+$S4 = gl_steps(['kyc_on' => false, 'attendance_on' => false, 'payroll_on' => false, 'jobs' => null] + $f); $l4 = array_merge(...array_map(fn($r) => array_column($r, 0), array_values($S4)));
+$jc = jobs_catalog(); $now = 1_800_000_000;
+t('GL09 new lines: one HR person, unverified bank accounts, branches without a map point, no opening balances, no recent backup, failing jobs and no email sent keep it open; off modules drop their lines',
+    $d3 === $t3 - 7 && !in_array('Two people on the HR desk', $l4, true) && !in_array('Verified bank account for everyone on payroll', $l4, true)
+    && !in_array('Office location on every branch (for phone punches)', $l4, true) && gl_score($S4)[1] === gl_score($S)[1] - 5);
+t('GL10 jobs line: none on = cannot tell; a failing or never-run job = not done; all run = done',
+    gl_jobs_state($jc, [], [], $now) === null && gl_jobs_state($jc, [], ['tasks'], $now) === false
+    && gl_jobs_state($jc, ['tasks' => ['last_at' => date('Y-m-d H:i:s', $now - 30), 'last_ok' => 0]], ['tasks'], $now) === false
+    && gl_jobs_state($jc, ['tasks' => ['last_at' => date('Y-m-d H:i:s', $now - 30), 'last_ok' => 1]], ['tasks'], $now) === true);
+$gd = (string)file_get_contents(WN_ROOT . '/admin/guide.php');
+t('GL11 guide shows the no-cron jobs and the backup line, never the old cron scripts; backup.sh tells the site', str_contains($gd, 'tools/jobs.php') && !str_contains($gd, 'mail_drain')
+    && str_contains($gd, 'deploy/backup.sh') && str_contains((string)file_get_contents(WN_ROOT . '/deploy/backup.sh'), "'backup_last'"));
