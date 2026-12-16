@@ -31,7 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $a = (string)($_POST['a'] ?? ''); $pid = (int)($_POST['id'] ?? 0); $to = 'index.php';
     try {
         switch ($a) {
-            case 'in': $nid = cour_receive($db, $u, $_POST, $_FILES); flash('Courier recorded.'); $to = '?view=entry&id=' . $nid; break;
+            case 'in': $nid = cour_receive($db, $u, $_POST, $_FILES); $nt = $GLOBALS['COUR_NOTIFIED'] ?? null;
+                flash(trim('Courier recorded. ' . ($nt ? cour_notified_msg($nt[0], $nt[1]) : '')), $nt && $nt[0] !== 'sent' ? 'err' : 'ok'); $to = '?view=entry&id=' . $nid; break;
             case 'out': $nid = cour_book($db, $u, $_POST, $_FILES); flash('Courier booked.'); $to = '?view=entry&id=' . $nid; break;
             case 'hand': cour_handover($db, $u, $pid, (string)($_POST['taken_code'] ?? ''), $_FILES); flash('Handed over.'); $to = '?view=entry&id=' . $pid; break;
             case 'close': cour_close($db, $u, $pid, (string)($_POST['how'] ?? ''), (string)($_POST['reason'] ?? '')); flash('Saved.'); $to = '?view=entry&id=' . $pid; break;
@@ -57,7 +58,15 @@ $f = $_SESSION['cour_form'] ?? []; unset($_SESSION['cour_form']);
 $opts = fn(array $o, string $c = '', string $none = '') => ($none !== '' ? '<option value="">' . h($none) . '</option>' : '') . implode('', array_map(fn($k, $l) => '<option value="' . h((string)$k) . '"' . ((string)$k === $c ? ' selected' : '') . '>' . h((string)$l) . '</option>', array_keys($o), $o));
 $hid = fn(string $a, int $i = 0) => csrf_field() . '<input type="hidden" name="a" value="' . $a . '">' . ($i ? '<input type="hidden" name="id" value="' . $i . '">' : '');
 $people = $R['desk'] ? cour_people($db, $scope) : [];
-$plist = '<datalist id="courPeople">' . implode('', array_map(fn($p) => '<option value="' . h((string)$p['code']) . '">' . h($p['name'] . ' · ' . $p['dept'] . ' · ' . ($bn[(int)$p['branch_id']] ?? '')) . '</option>', $people)) . '</datalist>';
+$linked = $R['desk'] ? cour_linked_codes($db) : [];
+$plist = '<datalist id="courPeople">' . implode('', array_map(fn($p) => '<option value="' . h((string)$p['code']) . '">' . h($p['name'] . ' · ' . $p['dept'] . ' · ' . ($bn[(int)$p['branch_id']] ?? '') . (isset($linked[strtoupper((string)$p['code'])]) ? '' : ' · no login, will not be notified')) . '</option>', $people)) . '</datalist>'
+    // who the typed code is, shown under each person box (department, branch, and a warning when no login is linked)
+    . '<script>(function(){var P=' . json_encode(array_combine(array_map(fn($p) => strtoupper((string)$p['code']), $people) ?: [], array_map(fn($p) => [$p['name'], (string)$p['dept'], $bn[(int)$p['branch_id']] ?? '', isset($linked[strtoupper((string)$p['code'])]) ? 1 : 0], $people) ?: []), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) . ';'
+    . 'function show(i){var n=i.nextElementSibling;if(!n||!n.classList.contains("cour-who")){n=document.createElement("small");n.className="cour-who";n.style.cssText="display:block;font-size:12.5px";i.after(n);}'
+    . 'var p=P[(i.value||"").trim().toUpperCase()];if(!p){n.textContent=i.value?"Not on the list in your branches":"";n.style.color="";return;}'
+    . 'n.textContent=p[0]+" · "+[p[1],p[2]].filter(Boolean).join(" · ")+(p[3]?"":" — no login linked: they will not be notified");n.style.color=p[3]?"":"#B42318";}'
+    . 'document.addEventListener("input",function(e){if(e.target.matches("input[list=courPeople]"))show(e.target);});'
+    . 'document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("input[list=courPeople]").forEach(function(i){if(i.value)show(i);});});})();</script>';
 $cam = fn(string $name, string $label, bool $req = false) => '<label>' . h($label) . ($req ? ' *' : '') . ' <input type="file" name="' . $name . '" accept="image/*" capture="environment"' . ($req ? ' required' : '') . '></label>';
 $companies = cour_lines((string)$S['companies']); $coSel = fn(string $c = '') => '<select name="company" aria-label="Courier company">' . $opts(array_combine($companies, $companies) ?: [], $c, 'Courier company…') . '<option value="other">Other (type it)</option></select> <input name="company_other" placeholder="Other courier" size="14">';
 $tab = fn(string $v, string $l) => ' <a class="btn sm' . ($view === $v ? '' : ' ghost') . '" href="?view=' . $v . '">' . h($l) . '</a>';

@@ -127,10 +127,29 @@ function cour_kind_in(array $in): array {
     return [$k, $pc];
 }
 function cour_dup_msg(): string { return 'This AWB is already in the register for this courier and branch. If it really is a second parcel, give a reason to keep both.'; }
-function cour_notify_code(PDO $db, string $code, string $title, string $body): void {
-    if (!module_on('notify')) return;
+/** Tell the person's own login. Returns sent / nologin (no active login linked to the code) / off (notices module off) / error. */
+function cour_notify_code(PDO $db, string $code, string $title, string $body): string {
+    if (!module_on('notify')) return 'off';
     require_once __DIR__ . '/push.php';
-    try { $s = $db->prepare('SELECT id FROM users WHERE emp_code = ? AND active = 1'); $s->execute([$code]); if ($uid = (int)$s->fetchColumn()) notify_user($db, $uid, 'courier', $title, $body, 'modules/courier/mine.php'); } catch (Throwable $e) { error_log('courier notice: ' . $e->getMessage()); }
+    try {
+        $s = $db->prepare('SELECT id FROM users WHERE emp_code = ? AND active = 1'); $s->execute([$code]);
+        if (!($uid = (int)$s->fetchColumn())) return 'nologin';
+        notify_user($db, $uid, 'courier', $title, $body, 'modules/courier/mine.php'); return 'sent';
+    } catch (Throwable $e) { error_log('courier notice: ' . $e->getMessage()); return 'error'; }
+}
+/** Employee codes that have an active login (upper case => true), for the picker's "no login" mark. */
+function cour_linked_codes(PDO $db): array {
+    $o = []; foreach ($db->query("SELECT emp_code FROM users WHERE active = 1 AND emp_code IS NOT NULL AND emp_code <> ''")->fetchAll(PDO::FETCH_COLUMN) as $c) $o[strtoupper((string)$c)] = true; return $o;
+}
+/** The desk's line after saving: was the receiver told? Pure. */
+function cour_notified_msg(?string $st, string $name): string {
+    return match ($st) {
+        'sent' => $name . ' was notified.',
+        'nologin' => $name . ' was NOT notified: no login is linked to their employee code. Tell them in person, or link a login on Users & access.',
+        'off' => 'Nobody was notified: notices are switched off (Admin → Modules).',
+        'error' => $name . ' could not be notified just now. Tell them in person.',
+        default => '',
+    };
 }
 /** Courier received at reception. Returns the entry id. */
 function cour_receive(PDO $db, array $u, array $in, array $files): int {
@@ -170,7 +189,8 @@ function cour_receive(PDO $db, array $u, array $in, array $files): int {
         throw $e;
     } catch (Throwable $e) { if ($db->inTransaction()) $db->rollBack(); throw $e; }
     audit($uid, 'cour_in', '#' . $id . ($cond !== 'ok' ? ' ' . $cond : '') . ($dup !== '' ? ' second AWB kept' : ''));
-    if ($p) cour_notify_code($db, strtoupper((string)$p['code']), 'Courier received', 'A ' . mb_strtolower(COUR_KINDS[$kind]) . ' from ' . $sender . ' is waiting for you at reception (' . $no . ').');
+    $GLOBALS['COUR_NOTIFIED'] = null;
+    if ($p) $GLOBALS['COUR_NOTIFIED'] = [cour_notify_code($db, strtoupper((string)$p['code']), 'Courier received', 'A ' . mb_strtolower(COUR_KINDS[$kind]) . ' from ' . $sender . ' is waiting for you at reception (' . $no . ').'), (string)$p['name']];
     return $id;
 }
 function cour_get(PDO $db, int $id, ?array $scope): ?array {

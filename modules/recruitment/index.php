@@ -77,7 +77,7 @@ ui_head('Recruitment', $u, 'recruitment'); ?>
 <link rel="stylesheet" href="<?= wn_base() ?>assets/interviews.css?v=<?= h(WN_VERSION) ?>">
 <nav class="row" style="flex-wrap:wrap"><a class="btn sm<?= $view === 'home' ? '' : ' ghost' ?>" href="index.php">Positions</a>
 <?php if ($R['raise']): ?> <a class="btn sm<?= $view === 'newreq' ? '' : ' ghost' ?>" href="?view=newreq">Raise a requisition</a><?php endif; ?>
-<?php if ($R['manage']): ?> <a class="btn sm<?= $view === 'add' ? '' : ' ghost' ?>" href="?view=add">Add candidate</a> <a class="btn sm<?= $view === 'pool' ? '' : ' ghost' ?>" href="?view=pool">Talent pool</a> <a class="btn sm<?= $view === 'search' ? '' : ' ghost' ?>" href="?view=search">Find</a><?php endif; ?>
+<?php if ($R['manage']): ?> <a class="btn sm<?= $view === 'all' ? '' : ' ghost' ?>" href="?view=all">All candidates</a> <a class="btn sm<?= $view === 'add' ? '' : ' ghost' ?>" href="?view=add">Add candidate</a> <a class="btn sm<?= $view === 'pool' ? '' : ' ghost' ?>" href="?view=pool">Talent pool</a> <a class="btn sm<?= $view === 'search' ? '' : ' ghost' ?>" href="?view=search">Find</a><?php endif; ?>
  <a class="btn sm ghost" href="panel.php">My interviews</a>
 <?php if ($isAdmin): ?> <a class="btn sm<?= $view === 'settings' ? '' : ' ghost' ?>" href="?view=settings">Settings</a><?php endif; ?></nav>
 
@@ -106,6 +106,34 @@ $reqForm = function (?array $r) use ($sel, $money, $bnames): void {
 </form>
 <?php };
 
+// one candidate card (boards); $sk = the sort in use, its value shown as a pill
+$card = function (array $x, string $sk, bool $pos = false) {
+    $sv = rcf_sort_value($x, $sk); ?>
+<div style="border-top:1px solid var(--line,#ddd);padding:6px 0"><a href="?view=cand&id=<?= (int)$x['id'] ?>"><b><?= h($x['name']) ?></b></a>
+<?php if ($sv !== ''): ?> <span class="rcf-pill"><?= h($sv) ?></span><?php endif; ?>
+<div class="muted"><?= h(implode(' · ', array_filter([$pos ? $x['pos_title'] : '', $x['cur_title'], $x['total_exp'] !== null ? (float)$x['total_exp'] . ' yrs' : '', $x['city']]))) ?></div>
+<?php if ($x['ats']): ?><div title="<?= h(implode(' · ', array_map(fn($rw) => $rw['label'] . ': ' . $rw['d'], array_filter($x['ats']['rows'], fn($rw) => $rw['on'])))) ?>"><?= rc_stars($x['ats']['stars']) ?> <?= $x['ats']['pct'] !== null ? (int)$x['ats']['pct'] . '%' : '' ?><?= $x['ats']['missing'] ? ' <span class="muted">· ' . count($x['ats']['missing']) . ' missing</span>' : '' ?></div><?php endif; ?>
+</div><?php
+};
+$sortSel = function (string $cur, array $skip = []) use ($money) {
+    $o = '<label class="rcf-sort">Sort <select name="sort" onchange="this.form.submit()">';
+    foreach (RCF_SORTS as $k => [$l, , , $pay]) { if (($pay && !$money) || in_array($k, $skip, true)) continue; $o .= '<option value="' . h($k) . '"' . ($k === $cur ? ' selected' : '') . '>' . h($l) . '</option>'; }
+    return $o . '</select></label>';
+};
+$board = function (array $rows, string $sk, bool $pos) use ($card) { ?>
+<div style="display:flex;gap:10px;overflow-x:auto;align-items:flex-start">
+<?php foreach (RC_STAGES as $st => $sl): $col = array_filter($rows, fn($x) => $x['stage'] === $st); if (!$col && in_array($st, ['hold', 'withdrawn', 'rejected'], true)) continue; ?>
+<div class="card" style="min-width:220px;flex:1"><h3><?= h($sl) ?> <span class="muted"><?= count($col) ?></span></h3>
+<?php foreach ($col as $x) $card($x, $sk, $pos); ?></div>
+<?php endforeach; ?></div><?php
+};
+?>
+<style>.rcf-pill{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:9px;background:#FBF3E2;color:#7A5410;border:1px solid #EBD6A6;margin-left:4px}
+.rcf-sort select{margin-left:4px}.rcf-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.rcf-chip{background:#EEF2FA;border-radius:12px;padding:2px 4px 2px 10px;font-size:13px}
+.rcf-chip a{text-decoration:none;padding:0 6px;font-weight:700}.rcf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px}
+.rcf-grid fieldset{border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;max-height:170px;overflow:auto}.rcf-grid fieldset label{display:block;font-size:13.5px}
+.rcf-range input{width:46%}</style>
+<?php
 if ($view === 'home'):
     $ov = rc_overview($db, $u); $reqs = rc_req_list($db, $u); if ($R['manage'] || $R['approve']): ?>
 <div class="grid"><div class="card"><b><?= $ov['open'] ?></b><div class="muted">Open positions</div></div><div class="card"><b><?= $ov['approval'] ?></b><div class="muted">Waiting for approval</div></div>
@@ -115,6 +143,45 @@ if ($view === 'home'):
 <?php foreach ($reqs as $r): ?><tr><td><a href="?view=req&id=<?= (int)$r['id'] ?>"><?= h($r['ref']) ?></a></td><td><?= h($r['title']) ?><div class="muted"><?= h($r['department']) ?></div></td>
 <td><?= h($bnames[(int)$r['branch_id']] ?? '') ?></td><td><?= (int)$r['openings'] ?></td><td><?= (int)$r['active'] - (int)$r['joined'] ?></td><td><?= (int)$r['joined'] ?></td><td><?= h(RC_REQ_STATUS[$r['status']]) ?></td><td><?= h((string)$r['hire_by']) ?></td></tr><?php endforeach; ?>
 <?php if (!$reqs): ?><tr><td colspan="8" class="muted">No requisitions yet.</td></tr><?php endif; ?></table></div>
+
+<?php elseif ($view === 'all' && $R['manage']):
+    $F = rcf_filters($_GET, $money); $all = rcf_rows($db, $u, $today); $rows = rcf_sort(rcf_apply($all, $F), $F['sort']);
+    $asList = !empty($_GET['list']); $nF = rcf_count($F);
+    $opts = ['pos' => [], 'branch' => [], 'stage' => [], 'source' => []];
+    foreach ($all as $x) { $opts['pos'][$x['pos_key']] = $x['pos_title']; if ($x['branch_key'] !== '') $opts['branch'][$x['branch_key']] = $bnames[(int)$x['branch_key']] ?? ''; $opts['source'][$x['source']] = $x['source']; }
+    foreach (RC_STAGES as $k => $l) $opts['stage'][$k] = $l;
+    $cnt = fn(string $k, string $v) => count(array_filter($all, fn($x) => (string)$x[['pos' => 'pos_key', 'branch' => 'branch_key', 'stage' => 'stage', 'source' => 'source'][$k]] === (string)$v));
+    $G = array_diff_key($_GET, ['view' => 1]); ?>
+<div class="card"><form method="get"><input type="hidden" name="view" value="all"><?php if ($asList): ?><input type="hidden" name="list" value="1"><?php endif; ?>
+<div class="row" style="flex-wrap:wrap"><input name="q" value="<?= h($F['q']) ?>" placeholder="Name, phone, email, title or skill" style="min-width:260px">
+<?= $sortSel($F['sort']) ?> <button class="btn sm">Show</button>
+<a class="btn sm ghost" href="?<?= h(http_build_query(['view' => 'all'] + ($asList ? [] : ['list' => 1]) + array_diff_key($G, ['list' => 1]))) ?>"><?= $asList ? 'Board' : 'List' ?></a>
+<?php if ($nF): ?><a class="btn sm ghost" href="?view=all<?= $asList ? '&list=1' : '' ?><?= $F['sort'] !== '' ? '&sort=' . h($F['sort']) : '' ?>">Clear filters</a><?php endif; ?></div>
+<details<?= $nF ? ' open' : '' ?>><summary>Filters<?= $nF ? ' (' . $nF . ')' : '' ?></summary><div class="rcf-grid" style="margin-top:8px">
+<?php foreach (['pos' => 'Position', 'branch' => 'Branch', 'stage' => 'Stage', 'source' => 'Received from'] as $k => $lab): if (!$opts[$k]) continue; asort($opts[$k]); ?>
+<fieldset><legend><?= h($lab) ?></legend><?php foreach ($opts[$k] as $v => $l): $n = $cnt($k, (string)$v); ?>
+<label><input type="checkbox" name="<?= $k ?>[]" value="<?= h((string)$v) ?>"<?= in_array((string)$v, $F[$k], true) ? ' checked' : '' ?><?= $n ? '' : ' disabled' ?>> <?= h($l !== '' ? $l : '—') ?> <span class="muted"><?= $n ?></span></label><?php endforeach; ?></fieldset>
+<?php endforeach; ?>
+<div><label>Location <input name="city" value="<?= h($F['city']) ?>"></label>
+<?php foreach (['exp' => 'Experience (years)', 'notice' => 'Notice period (days)'] + ($money ? ['cur' => 'Current pay (per month)', 'expc' => 'Expected pay (per month)'] : []) as $k => $lab): ?>
+<div class="rcf-range"><?= h($lab) ?><br><input name="<?= $k ?>_from" value="<?= h((string)($F[$k . '_from'] ?? '')) ?>" placeholder="from" inputmode="decimal"> – <input name="<?= $k ?>_to" value="<?= h((string)($F[$k . '_to'] ?? '')) ?>" placeholder="to" inputmode="decimal"></div><?php endforeach; ?>
+<div class="rcf-range">Received<br><input type="date" name="rcv_from" value="<?= h($F['rcv_from'] ?? '') ?>"> – <input type="date" name="rcv_to" value="<?= h($F['rcv_to'] ?? '') ?>"></div></div>
+</div><p><button class="btn sm">Apply filters</button></p></details></form>
+<div class="rcf-chips"><?php
+    if ($F['q'] !== '') echo '<span class="rcf-chip">"' . h($F['q']) . '"<a href="?view=all&' . h(rcf_without($G, 'q')) . '" aria-label="Remove">×</a></span>';
+    foreach (['pos', 'branch', 'stage', 'source'] as $k) foreach ($F[$k] as $v) echo '<span class="rcf-chip">' . h((string)($opts[$k][$v] ?? $v)) . '<a href="?view=all&' . h(rcf_without($G, $k, $v)) . '" aria-label="Remove">×</a></span>';
+    if ($F['city'] !== '') echo '<span class="rcf-chip">Location: ' . h($F['city']) . '<a href="?view=all&' . h(rcf_without($G, 'city')) . '">×</a></span>';
+    foreach (['exp' => 'Experience', 'notice' => 'Notice', 'cur' => 'Current pay', 'expc' => 'Expected pay', 'rcv' => 'Received'] as $k => $lab)
+        if (isset($F[$k . '_from']) || isset($F[$k . '_to'])) echo '<span class="rcf-chip">' . h($lab . ' ' . ($F[$k . '_from'] ?? '…') . '–' . ($F[$k . '_to'] ?? '…')) . '<a href="?view=all&' . h(rcf_without(rcf_without_q($G, $k . '_from'), $k . '_to')) . '">×</a></span>';
+?></div>
+<p class="muted">Showing <b><?= count($rows) ?></b> of <?= count($all) ?> applications.</p></div>
+<?php if ($asList): ?>
+<div class="card"><table><thead><tr><th>Name</th><th>Position</th><th>Stage</th><th>Experience</th><th>Location</th><th>Notice</th><th>Received from</th><th>Received</th><?= $money ? '<th>Current pay</th><th>Expected pay</th>' : '' ?><th>ATS</th></tr></thead><tbody>
+<?php foreach ($rows as $x): ?><tr><td><a href="?view=cand&id=<?= (int)$x['id'] ?>"><?= h($x['name']) ?></a></td><td><?= h($x['pos_title']) ?></td><td><?= h(RC_STAGES[$x['stage']] ?? $x['stage']) ?></td>
+<td><?= $x['total_exp'] !== null ? (float)$x['total_exp'] : '' ?></td><td><?= h($x['city']) ?></td><td><?= $x['notice_days'] !== null ? (int)$x['notice_days'] : '' ?></td><td><?= h($x['source']) ?></td><td><?= h(substr((string)$x['created_at'], 0, 10)) ?></td>
+<?= $money ? '<td>' . h((string)$x['cur_ctc']) . '</td><td>' . h((string)$x['exp_ctc']) . '</td>' : '' ?><td><?= $x['ats_pct'] !== null ? (int)$x['ats_pct'] . '%' : '' ?></td></tr><?php endforeach; ?>
+</tbody></table></div>
+<?php else: $board($rows, $F['sort'], true); endif; ?>
 
 <?php elseif ($view === 'newreq' && $R['raise']): $reqForm(null);
 
@@ -134,18 +201,12 @@ elseif ($view === 'req'):
 </div>
 <?php if (($mine || $R['manage']) && in_array($r['status'], ['draft', 'rejected', 'open', 'hold'], true)): ?><details><summary>Change the requisition</summary><?php $reqForm($r); ?></details><?php endif; ?>
 <?php if ($R['manage'] && in_array($r['status'], ['open', 'hold', 'filled', 'closed'], true)):
-    $board = rc_board($db, (int)$r['id'], $today);
-    $sort = ($_GET['sort'] ?? '') === 'ats';
-    if ($sort) usort($board, fn($a, $b) => ($b['ats']['pct'] ?? -1) <=> ($a['ats']['pct'] ?? -1)); ?>
-<div class="row"><a class="btn sm" href="?view=add&req=<?= (int)$r['id'] ?>">Add candidate</a> <a class="btn sm ghost" href="<?= h($back . ($sort ? '' : '&sort=ats')) ?>"><?= $sort ? 'Newest first' : '★ Sort by ATS match' ?></a></div>
-<div style="display:flex;gap:10px;overflow-x:auto;align-items:flex-start">
-<?php foreach (RC_STAGES as $sk => $sl): $col = array_filter($board, fn($x) => $x['stage'] === $sk); if (!$col && in_array($sk, ['hold', 'withdrawn'], true)) continue; ?>
-<div class="card" style="min-width:220px;flex:1"><h3><?= h($sl) ?> <span class="muted"><?= count($col) ?></span></h3>
-<?php foreach ($col as $x): ?><div style="border-top:1px solid var(--line,#ddd);padding:6px 0"><a href="?view=cand&id=<?= (int)$x['id'] ?>"><b><?= h($x['name']) ?></b></a>
-<div class="muted"><?= h(implode(' · ', array_filter([$x['cur_title'], $x['total_exp'] !== null ? (float)$x['total_exp'] . ' yrs' : '', $x['city']]))) ?></div>
-<?php if ($x['ats']): ?><div title="<?= h(implode(' · ', array_map(fn($rw) => $rw['label'] . ': ' . $rw['d'], array_filter($x['ats']['rows'], fn($rw) => $rw['on'])))) ?>"><?= rc_stars($x['ats']['stars']) ?> <?= $x['ats']['pct'] !== null ? (int)$x['ats']['pct'] . '%' : '' ?><?= $x['ats']['missing'] ? ' <span class="muted">· ' . count($x['ats']['missing']) . ' missing</span>' : '' ?></div><?php endif; ?>
-</div><?php endforeach; ?></div>
-<?php endforeach; ?></div>
+    $rows = array_map(fn($x) => $x + ['ats_pct' => $x['ats']['pct'] ?? null, 'pos_title' => $r['title']], rc_board($db, (int)$r['id'], $today));
+    $sk = rcf_filters($_GET, $money)['sort']; $rows = rcf_sort($rows, $sk); ?>
+<form class="row" method="get"><input type="hidden" name="view" value="req"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+<a class="btn sm" href="?view=add&req=<?= (int)$r['id'] ?>">Add candidate</a> <?= $sortSel($sk, ['position']) ?>
+<a class="btn sm ghost" href="?view=all&pos[]=<?= (int)$r['id'] ?>">Filters</a></form>
+<?php $board($rows, $sk, false); ?>
 <?php endif; endif;
 
 elseif ($view === 'add' && $R['manage']): $rq = (string)(int)($_GET['req'] ?? 0); ?>
