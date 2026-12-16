@@ -89,6 +89,7 @@ if ($lay !== 'plain'): ?>
 <form method="post" class="card narrow login">
   <h2><?= h(org('name')) ?></h2>
   <?php if (isset($_GET['installed'])): ?><div class="flash ok">Installed. Sign in as the owner.</div><?php endif; ?>
+  <?php if (isset($_GET['restored'])): ?><div class="flash ok">The backup was restored. Sign in with a login from it.</div><?php endif; ?>
   <?php if ($err): ?><div class="flash err"><?= h($err) ?></div><?php endif; ?>
   <?= csrf_field() ?><input type="hidden" name="a" value="password">
   <label>Email or username <input name="login" autocomplete="username" required autofocus></label>

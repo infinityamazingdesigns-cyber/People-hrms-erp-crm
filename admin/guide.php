@@ -32,7 +32,7 @@ ui_head('Project guide', $u, 'guide');
 <section class="card" id="mail"><h2>Email</h2><p>Set one service in <code>config.php</code> (never in the repository): SMTP <code>mail_smtp_host</code>, <code>mail_smtp_port</code>, <code>mail_smtp_secure</code>, <code>mail_smtp_user</code>, <code>mail_smtp_pass</code>, <code>mail_from</code>; or a Google service account <code>mail_google_sa</code> + <code>mail_from</code>. Then test it on Email &amp; 2-step.</p></section>
 <section class="card" id="cron"><h2>Background jobs</h2><p>Reminders, alerts and the email outbox run by themselves after pages — no cron needed. See <a href="jobs.php">Background jobs</a>.
 An optional cron line runs them on time even when nobody is using the site:</p><pre><?= h('* * * * *    php ' . realpath(WN_ROOT) . '/tools/jobs.php') ?></pre></section>
-<section class="card" id="backup"><h2>Backup</h2><p>Every night, on the server (keeps 30 days; the database, config.php with the sealing key, and uploads). Keep a copy off the server.</p>
+<section class="card" id="backup"><h2>Backup</h2><p>Any time: <a href="backup.php">Backup &amp; restore</a> downloads an encrypted backup of everything (and restores one, with Undo). Every night, on the server (keeps 30 days; the database, config.php with the sealing key, and uploads). Keep a copy off the server.</p>
 <pre><?= h('30 2 * * *   sh ' . realpath(WN_ROOT) . '/deploy/backup.sh ' . realpath(WN_ROOT) . ' /path/to/backups') ?></pre></section>
 
 <section class="card"><h2>How access works</h2>

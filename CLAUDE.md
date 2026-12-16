@@ -169,6 +169,13 @@ A product for **any** organisation. Nothing in this repository may belong to one
   here" lines are not counted; each open line says why and links to where it is done. The Super Admin's home shows "n of m"
   until done. `deploy/backup.sh` records `backup_last` so the backup line can close. A new must-do step = one fact + one line.
   Tests GL03–GL04, GL09–GL11.
+- **Backup & restore** (`admin/backup.php`, `lib/backup.php`): Super Admin downloads the whole database (files live in it) as one
+  file encrypted with a passphrase (libsodium Argon2id + XChaCha20-Poly1305 secretstream, 64 KB chunks: a wrong passphrase,
+  a changed byte or a cut file is refused); the passphrase is never kept; the sealing key goes in only when ticked; the plain
+  head holds no names or data. Restore = owner only, password again: checked and loaded into `rst_` copies (live untouched,
+  counts must match, an owner login must be in it, a newer version's backup refused, rows by column name — no SQL from the
+  file), then one RENAME swaps all tables (replaced data kept as `old_` for Undo), everyone signed out. `schema_migrations`,
+  `backup_log`, `restore_state` are never replaced. No foreign keys may be added (the swap relies on it). Tests BK01–BK09.
 - `needs` keeps dependencies honest: switching on pulls them in; switching off is refused while a dependant is on.
 
 ## Organisation values come from settings

@@ -18,6 +18,12 @@ then holidays, leave opening balances, salary and pay settings, shifts and weekl
 template; a file is checked first and nothing is written until you save; saving the same file again adds nothing. Bank and
 ID details wait on the KYC desk for another HR person to verify.
 
+## Backup and restore
+Admin → Modules → **Backup & restore** (Super Admin): download an encrypted backup of everything at any time; keep it off the
+server and keep the passphrase safe (it is never stored — without it the file cannot be opened). Restoring is for the owner:
+the file is checked and loaded into copies first, then replaces the live data in one step, with Undo. Needs PHP's sodium
+extension (standard in PHP 8). For nightly backups on the server use `deploy/backup.sh`.
+
 ## Background jobs (no cron needed)
 Reminders, alerts and the email outbox run by themselves: right after someone opens a page, the site runs whatever is
 due (at most once a minute for the whole site, one run of a job at a time). On PHP-FPM and LiteSpeed the visitor never
