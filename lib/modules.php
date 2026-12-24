@@ -92,6 +92,21 @@ function module_require_self(string $key, bool $api = false): array {
     ui_foot(); exit;
 }
 
+/** A notice from a module, when Notifications is on. A failure never stops the work that caused it. */
+function module_notify(PDO $db, int $uid, string $kind, string $title, string $body, string $url): void {
+    if (!module_on('notify')) return;
+    try { require_once __DIR__ . '/push.php'; notify_user($db, $uid, $kind, $title, $body, $url); } catch (Throwable $e) { error_log("notice $kind: " . $e->getMessage()); }
+}
+
+/** Active logins that hold one of these roles and may open the module — for notices. Each with its roles and branches. */
+function module_logins(PDO $db, string $key, array $roles): array {
+    if (!$roles) return [];
+    $q = $db->prepare('SELECT DISTINCT u.id, u.emp_code, u.is_owner FROM users u LEFT JOIN user_role r ON r.user_id = u.id WHERE u.active = 1 AND (r.role_code IN (' . implode(',', array_fill(0, count($roles), '?')) . ')' . (in_array('SUPERADMIN', $roles, true) ? ' OR u.is_owner = 1' : '') . ')');
+    $q->execute(array_values($roles));
+    $l = array_map(fn($k) => $k + ['roles' => user_roles((int)$k['id'], (bool)$k['is_owner']), 'branches' => user_branch_ids((int)$k['id'])], $q->fetchAll());
+    return array_values(array_filter($l, fn($k) => module_allowed($k, $key)));
+}
+
 /** May this login open the module's own-records page? Module on and no per-person deny. */
 function module_self_allowed(array $u, string $key): bool {
     return module_on($key) && module_person((int)$u['id'], $key) !== 'deny';

@@ -28,5 +28,9 @@ A pack may carry `sales_tax`: `label`, `fn($sellerRegion, $placeRegion)` → the
 (`[['CGST', .5], ['SGST', .5]]` or `[['IGST', 1]]` in India), `words($amount, $major, $minor)` for the amount in words,
 and `regions` (code => name) + `aliases` to read a state from an address. No `sales_tax` = one "Tax" line.
 
+## Nomination wording
+A pack may carry `nomination` (`heading`, `declaration`): the words printed on the Family & nominations declaration until the
+organisation types its own under Settings.
+
 ## Others
 UAE (gratuity, WPS file), UK (PAYE / NI placeholders), US (placeholders). `XX` = no statutory rules (pay as entered).

@@ -2,7 +2,7 @@
 
 Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
-**67 modules** — 67 ready · 0 porting · 0 planned
+**68 modules** — 68 ready · 0 porting · 0 planned
 
 ## For me
 
@@ -31,6 +31,7 @@ Generated from `config/modules.php` by `php tools/gen_docs.php`.
 | **Letter desk** `letters` | Offer, appointment, confirmation, increment, relieving letters; approval, signed PDF, verify code, e-acceptance. | employees | Super Admin, HR Manager, HR Operations, CEO / Director | Ready |
 | **Group insurance** `insurance` | Health / accident / life policies with their copy and renewal reminder; who is covered, card numbers, nominees; insurer's list matched to codes; policy copy requests. | employees | Super Admin, HR Manager | Ready |
 | **Certifications & expiry** `certs` | Licences, permits and certificates people hold, with scans and end dates; reminders before each one ends and once it has. | employees | Super Admin, HR Manager, HR Operations | Ready |
+| **Family & nominations** `family` | Family members and nominees with shares and guardians, a declaration to print and sign, each person's own confirmation, who is still missing, and every earlier version. | employees | Super Admin, HR Manager, HR Operations | Ready |
 
 ## Attract & hire
 

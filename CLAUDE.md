@@ -188,7 +188,11 @@ A product for **any** organisation. Nothing in this repository may belong to one
   request. Tests RCN07–RCN08.
 - **Certifications & expiry** (`modules/certs/`, `lib/certs.php`): linked by `emp_id`, branch scope, never one's own; reminders
   once per step per end date (`emp_cert_alert`), job `certs`; scans in the database; kinds, days and roles are settings.
-  Tests CRT01–CRT07.
+  Tests CRT01–CRT08.
+- **Family & nominations** (`modules/family/`, `lib/family.php`): linked by `emp_id`; every save is a new version, never changed in
+  place; branch scope, never one's own, personal data class needed; the person confirms or asks for a correction. Printed wording:
+  settings, else the rule pack's `nomination`, else neutral. Send notices with `module_notify()` (loads what it
+  needs, respects the Notifications switch); a module's keepers come from `module_logins()`. Tests FAM01–FAM10.
 - **Worker bank account request letter** (`lib/prd_letter.php`, Production → worker → Bank account request letter): print view
   only, nothing stored, audited `prd_bank_letter`; banks and own wording are Production settings — never a bank typed in code.
   Test PW42.

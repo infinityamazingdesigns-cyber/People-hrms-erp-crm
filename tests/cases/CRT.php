@@ -1,5 +1,5 @@
 <?php
-// CRT01–CRT07 · Certifications & expiry (lib/certs.php) — synthetic data only.
+// CRT01–CRT08 · Certifications & expiry (lib/certs.php) — synthetic data only.
 require_once WN_ROOT . '/lib/certs.php';
 t('CRT01 state by the end date: today is not ended, blank never ends', crt_state('2026-12-24', '2026-12-24', 60) === ['soon', 0] && crt_state('2026-12-23', '2026-12-24', 60) === ['ended', -1]
     && crt_state('2027-02-22', '2026-12-24', 60) === ['soon', 60] && crt_state('2027-02-23', '2026-12-24', 60) === ['ok', 61] && crt_state(null, '2026-12-24', 60) === ['none', null]);
@@ -16,3 +16,5 @@ t('CRT06 kept in branch scope, never one\'s own, never by an employee', crt_may(
     && !crt_may(['roles' => ['EMPLOYEE']] + $ctU, ['code' => 'T2', 'branch_id' => 2]) && !crt_may($ctU, null));
 t('CRT07 scans by their own bytes; changes to certificates are in the chained log; reminder job listed', crt_mime('%PDF-1.7') === 'application/pdf' && crt_mime("\xFF\xD8\xFFx") === 'image/jpeg' && crt_mime('<html>') === null && crt_mime('RIFFxxxxWAVE') === null
     && audit_is_sensitive('crt_edit') && (require_once WN_ROOT . '/lib/jobs.php') && jobs_catalog()['certs'][1] === 'certs');
+t('CRT08 reminders go through module_notify(), which loads the notices library itself', !str_contains(file_get_contents(WN_ROOT . '/lib/certs.php'), 'notify_user(') && !str_contains(file_get_contents(WN_ROOT . '/lib/family.php'), 'notify_user(')
+    && str_contains(file_get_contents(WN_ROOT . '/lib/modules.php'), "require_once __DIR__ . '/push.php'; notify_user("));
