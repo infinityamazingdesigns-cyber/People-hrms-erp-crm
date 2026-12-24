@@ -80,3 +80,25 @@
 | 2026-12-15 | Celebration cards (coming up, studio, download, private links, wishes) | bday_card.php, lib/celebration.php, assets/cs_core.js, greet.php, celebrate.php | photos, music, video/GIF, approval, AI wording not ported |
 | 2026-12-15 | Inbox WhatsApp chat screen (live chats, ticks, media on open, templates, quick replies, who is this) | — (new in WorkNest) | per login; nothing stored but message text and Meta's media id |
 | 2026-12-15 | Interviews: tracks & rounds, scored evaluations, calendar + .ics, Interview / Evaluate tasks, agency lines | lib/interview_panel.php, lib/interview_eval.php, my_interviews.php | tracks, agencies, length, eval opening → settings |
+| 2026-12-24 | Hiring insights (funnel, time in stage, ageing, reasons, sources, offers) + reference checks before an offer | lib/recruit_funnel.php, lib/reference_check.php | path from our own log; both reason lists and the number of references → settings; quality of hire left |
+| 2026-12-24 | Certifications & expiry (new module, own page, reminders, scans) | lib/emp_cert.php, emp_cert.php | kinds, reminder days, roles → settings; spreadsheet / ZIP import left |
+
+## Waiting to be ported (reviewed 2026-12-24, reference commit 62ff583)
+
+In suggested order; each is its own pull request.
+
+1. **Family & nominations** — family register, nomination declaration, own confirmation, still-to-collect list, history.
+2. **HR worklist and Employee 360** — one to-do list across people's records; one read-only overview per person.
+3. **Request desk** — requests to HR / payroll / IT / admin with working-hour targets, pause, escalation, solutions.
+4. **Hiring, part 2** — self-booked interviews, status messages, referrals, talent-pool alerts, feedback reminders, candidate survey, quality of hire.
+5. **Requisition close path** — link a hire to its requisition; close when the seats are filled.
+6. **Skill matrix** — role requirements, gaps to training, bench strength, re-verification.
+7. **Uniform additions** — requests, sizes, role allowance, return on exit.
+8. **Assessments** — situational questions, campaigns, attempt limits, languages.
+9. **Transport** — routes, vendors, contracts, driver duty, planned against actual.
+10. **Exhibitions** — events, lead capture by QR and card, visit booking.
+11. **Executive office** — tasks, diary, briefings, contacts, mailbox reading.
+12. **CRM additions** — marketing leads, lead priority, no-activity and validity alerts, salesperson filter, busbar-style quotation recipes.
+13. **Chat assistant** — own records, approvals and reports by chat.
+14. **Labour welfare fund by state** — on / off and payer per state, in the India rule pack.
+15. **Appearance** — more themes, reading fonts, page width, adaptive tables.

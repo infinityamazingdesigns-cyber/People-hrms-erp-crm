@@ -54,6 +54,7 @@ function hm_waiting(PDO $db, array $u): array {
     $try('profile', 'profile', fn() => pf_is_hr($u) ? [['Profile updates to verify', count(pf_waiting($db, $u)), 'modules/profile/index.php?view=hr']] : []);
     $try('kyc', 'kyc', fn() => kyc_is_hr($u) ? [['KYC changes to verify', count(kyc_waiting($db, $u)), 'modules/kyc/index.php?view=hr']] : []);
     $try('insurance', 'insurance', fn() => [['Insurance requests', count(ins_requests_waiting($db, $u)), 'modules/insurance/index.php']]);
+    $try('certs', 'certs', fn() => [['Certificates ended or ending soon', crt_waiting($db, $u), 'modules/certs/index.php']]);
     $try('training', 'training', fn() => [['Training requests', count(tr_req_waiting($db, $u)), 'modules/training/index.php']]);
     $try('conduct', 'conduct', function () use ($db, $u) { $w = dc_waiting($db, $u); return [['Conduct cases to act on', $w['hr'] + $w['approve'] + $w['appeal'], 'modules/conduct/index.php'], ['Conduct letters to answer', $w['reply'], 'modules/conduct/index.php'], ['Check-ins to give', $w['checkins'], 'modules/conduct/index.php']]; });
     $try('vendorbills', 'vendorbills', function () use ($db, $u) { $w = vb_waiting($db, vb_ctx($db, $u)); return [['Vendor bills to act on', $w['check'] + $w['approve'] + $w['pay'], 'modules/vendorbills/index.php'], ['Vendor bills returned to you', $w['returned'], 'modules/vendorbills/index.php']]; });

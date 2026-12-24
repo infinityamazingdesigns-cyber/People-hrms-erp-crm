@@ -179,6 +179,16 @@ A product for **any** organisation. Nothing in this repository may belong to one
 - **Recruitment filters and sort** (`lib/rc_find.php`, Recruitment → All candidates, each position's board): several filters at
   once (position, branch, stage, source, location, experience, notice, received dates; pay ranges and pay sorts only for
   `data_allowed('pay')`), blanks never match a range and sort last; pure functions, read only. Test RCF01–RCF06.
+- **Hiring insights** (`lib/rc_insights.php`, Recruitment → Insights; people who run the pipeline or approve requisitions):
+  funnel, time in stage, where and why applications ended, offers, sources, open positions by age, CSV. Counts and days
+  only — never a name, contact, rating or pay. The path is read from `rc_log`, so a new stage action must be logged there.
+  Reasons are settings (`reject_reasons`, `decline_reasons`). Tests RCN01–RCN06, RCN09.
+- **Reference checks** (`lib/rc_refs.php`, candidate page): recorded by the team, nothing is sent; setting `refs_min` (0 = off)
+  puts `rcr_gate()` before an offer; an approver may go ahead with a reason (`rc_offer_override`). Blanked by an erasure
+  request. Tests RCN07–RCN08.
+- **Certifications & expiry** (`modules/certs/`, `lib/certs.php`): linked by `emp_id`, branch scope, never one's own; reminders
+  once per step per end date (`emp_cert_alert`), job `certs`; scans in the database; kinds, days and roles are settings.
+  Tests CRT01–CRT07.
 - **Worker bank account request letter** (`lib/prd_letter.php`, Production → worker → Bank account request letter): print view
   only, nothing stored, audited `prd_bank_letter`; banks and own wording are Production settings — never a bank typed in code.
   Test PW42.

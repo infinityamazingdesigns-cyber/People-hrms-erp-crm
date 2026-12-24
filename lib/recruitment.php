@@ -7,6 +7,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/employees.php';
 require_once __DIR__ . '/rc_interviews.php';
 require_once __DIR__ . '/rc_find.php';
+require_once __DIR__ . '/rc_refs.php';
+require_once __DIR__ . '/rc_insights.php';
 
 const RC_STAGES = ['new' => 'New application', 'screening' => 'Screening', 'shortlisted' => 'Shortlisted', 'interview' => 'Interview',
                    'offer' => 'Offer made', 'accepted' => 'Offer accepted', 'joined' => 'Joined',
@@ -21,10 +23,13 @@ const RC_WEIGHTS = ['skills' => 30, 'exp' => 25, 'qual' => 15, 'desig' => 15, 'l
 const RC_WLABEL = ['skills' => 'Key skills', 'exp' => 'Experience', 'qual' => 'Qualification', 'desig' => 'Designation fit', 'loc' => 'Location', 'sal' => 'Salary fit', 'notice' => 'Notice period'];
 const RC_MODES = ['person' => 'In person', 'video' => 'Video call', 'phone' => 'Phone'];
 const RC_VERDICTS = ['yes' => 'Take forward', 'hold' => 'Hold', 'no' => 'Do not take forward'];
+const RC_REJECT_REASONS = ['Skills gap', 'Experience level', 'Qualification', 'Interview result', 'Test result', 'Communication', 'Pay expectation', 'Location', 'Notice period', 'Reference or background check', 'Another candidate selected', 'Position closed', 'Other'];
+const RC_DECLINE_REASONS = ['Accepted another offer', 'Pay', 'Location or commute', 'Role not the right fit', 'Counter-offer from current employer', 'Timing or notice period', 'Personal reasons', 'Other'];
 const RC_CV_BYTES = 5 * 1024 * 1024;
 const RC_DEFAULTS = ['manage_roles' => ['SUPERADMIN', 'HRMANAGER', 'HRRECRUIT'], 'approve_roles' => ['SUPERADMIN', 'HRMANAGER', 'CEO'],
                      'raise_roles' => ['SUPERADMIN', 'HRMANAGER', 'HRRECRUIT', 'MANAGER'], 'approval' => true, 'ref_prefix' => 'RQ',
-                     'tracks' => RIV_TRACKS_DEFAULT, 'agencies' => [], 'eval_open_min' => 30, 'iv_mins' => 45];
+                     'tracks' => RIV_TRACKS_DEFAULT, 'agencies' => [], 'eval_open_min' => 30, 'iv_mins' => 45,
+                     'reject_reasons' => RC_REJECT_REASONS, 'decline_reasons' => RC_DECLINE_REASONS, 'refs_min' => 0];
 
 function rc_settings(): array {
     $s = module_states()['recruitment']['settings'] ?? [];
@@ -47,7 +52,17 @@ function rc_settings_check(array $in, array $roles): array {
         $v = filter_var($in[$k], FILTER_VALIDATE_INT);
         if ($v === false || $v < $lo || $v > $hi) $e[] = ($k === 'iv_mins' ? 'Interview length' : 'Evaluation opens before the start') . ": $lo to $hi minutes."; else $o[$k] = $v;
     }
+    foreach (['reject_reasons' => RC_REJECT_REASONS, 'decline_reasons' => RC_DECLINE_REASONS] as $k => $def)
+        if (array_key_exists($k . '_text', $in)) $o[$k] = rc_reasons_parse((string)$in[$k . '_text']) ?: $def;
+    if (array_key_exists('refs_min', $in)) $o['refs_min'] = max(0, min(5, (int)$in['refs_min']));
     return [$o, $e];
+}
+
+/** One reason per line → a clean list without repeats. Pure. */
+function rc_reasons_parse(string $t): array {
+    $o = [];
+    foreach (preg_split('/\R/u', $t) ?: [] as $l) if (($l = rc_text($l, 80)) !== '') $o[mb_strtolower($l)] ??= $l;
+    return array_slice(array_values($o), 0, 40);
 }
 
 /** Rights from roles. Pure. */
@@ -462,6 +477,7 @@ function rc_cand_erase(PDO $db, array $u, int $id, string $reason): void {
            ->execute([(int)$u['id'], 'Erased on request: ' . rc_text($reason, 260), $id]);
         $db->prepare("UPDATE rc_file SET data = '', name = 'erased', size = 0 WHERE candidate_id = ?")->execute([$id]);
         $db->prepare("UPDATE rc_feedback f JOIN rc_interview i ON i.id = f.interview_id JOIN rc_application a ON a.id = i.application_id SET f.comments = '' WHERE a.candidate_id = ?")->execute([$id]);
+        $db->prepare("UPDATE rc_reference SET referee = 'Erased', company = '', contact = '', notes = '' WHERE candidate_id = ?")->execute([$id]);
         rc_log($db, 'cand', $id, 'erase', (int)$u['id']);
         $db->commit();
     } catch (Throwable $e) { $db->rollBack(); throw $e; }
@@ -508,14 +524,17 @@ function rc_app_get(PDO $db, int $id): ?array {
 }
 
 /** Move an application to another stage. */
-function rc_move(PDO $db, array $u, int $id, string $to, string $note): void {
+function rc_move(PDO $db, array $u, int $id, string $to, string $note, string $reason = ''): void {
     rc_need($u, 'manage');
     $a = rc_app_get($db, $id);
     if (!$a) throw new RuntimeException('Application not found.');
     if ($a['branch_id'] !== null && !emp_in_scope($u, $a)) throw new RuntimeException('That position is outside your scope.');
+    $end = in_array($to, ['rejected', 'withdrawn'], true);
+    $reason = $end && in_array($reason, rc_settings()[$to === 'rejected' ? 'reject_reasons' : 'decline_reasons'], true) ? $reason : '';
+    if (trim($note) === '') $note = $reason;   // a picked reason is enough
     if (($p = rc_move_problem((string)$a['stage'], $to, $note)) !== '') throw new RuntimeException($p);
     if ($to === 'offer') { $o = $db->prepare("SELECT COUNT(*) FROM rc_offer WHERE application_id = ? AND status = 'made'"); $o->execute([$id]); if (!(int)$o->fetchColumn()) throw new RuntimeException('Record the offer — it moves the application.'); }
-    $db->prepare('UPDATE rc_application SET stage = ?, stage_at = NOW(), stage_note = ? WHERE id = ?')->execute([$to, rc_text($note, 300), $id]);
+    $db->prepare('UPDATE rc_application SET stage = ?, stage_at = NOW(), stage_note = ?, end_reason = ? WHERE id = ?')->execute([$to, rc_text($note, 300), $reason, $id]);
     rc_log($db, 'app', $id, 'stage:' . $a['stage'] . '>' . $to, (int)$u['id']);
     if ($to === 'joined' && $a['req_id']) rc_req_fill_check($db, (int)$a['req_id'], (int)$u['id']);
 }
@@ -597,24 +616,32 @@ function rc_offer_add(PDO $db, array $u, int $appId, array $in): void {
     if (!$a || in_array($a['stage'], RC_END, true) || $a['stage'] === 'accepted') throw new RuntimeException('An offer cannot be made now.');
     $o = $db->prepare("SELECT COUNT(*) FROM rc_offer WHERE application_id = ? AND status = 'made'"); $o->execute([$appId]);
     if ((int)$o->fetchColumn()) throw new RuntimeException('There is already an open offer.');
+    $why = rc_text($in['override'] ?? '', 200); $over = false;
+    if ($stop = rcr_blockers($db, (int)$a['candidate_id'])) {
+        if ($why === '' || !rc_rights($u)['approve']) throw new RuntimeException(implode(' ', $stop) . ' Someone who approves requisitions can go ahead with a reason.');
+        $over = true;
+    }
     $join = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($in['join_date'] ?? '')) ? (string)$in['join_date'] : null;
     $till = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($in['valid_till'] ?? '')) ? (string)$in['valid_till'] : null;
     $ctc = data_allowed($u, 'pay') ? rc_num($in['ctc'] ?? '', 1e9) : null;
     $db->prepare('INSERT INTO rc_offer (application_id, ctc, join_date, valid_till, note, created_by) VALUES (?,?,?,?,?,?)')->execute([$appId, $ctc, $join, $till, rc_text($in['note'] ?? '', 300), (int)$u['id']]);
     $db->prepare("UPDATE rc_application SET stage = 'offer', stage_at = NOW() WHERE id = ?")->execute([$appId]);
     rc_log($db, 'app', $appId, 'offer', (int)$u['id']);
+    if ($over) { rc_log($db, 'app', $appId, 'offer_override', (int)$u['id'], $why); audit((int)$u['id'], 'rc_offer_override', '#' . $appId); }
 }
 
 /** The candidate's answer to the offer, or HR withdraws it. */
-function rc_offer_decide(PDO $db, array $u, int $offerId, string $to, string $note): void {
+function rc_offer_decide(PDO $db, array $u, int $offerId, string $to, string $note, string $reason = ''): void {
     rc_need($u, 'manage');
+    $reason = $to === 'declined' && in_array($reason, rc_settings()['decline_reasons'], true) ? $reason : '';
+    if (trim($note) === '') $note = $reason;
     if (!in_array($to, ['accepted', 'declined', 'withdrawn'], true)) throw new RuntimeException('Unknown.');
     $s = $db->prepare("SELECT * FROM rc_offer WHERE id = ? AND status = 'made'"); $s->execute([$offerId]); $o = $s->fetch();
     if (!$o) throw new RuntimeException('Offer not found.');
     if ($to !== 'accepted' && trim($note) === '') throw new RuntimeException('Say why.');
-    $db->prepare('UPDATE rc_offer SET status = ?, decided_at = NOW(), note = CONCAT(note, ?) WHERE id = ?')->execute([$to, trim($note) !== '' ? ' · ' . rc_text($note, 150) : '', $offerId]);
+    $db->prepare('UPDATE rc_offer SET status = ?, decided_at = NOW(), note = LEFT(CONCAT(note, ?), 300), decline_reason = ? WHERE id = ?')->execute([$to, trim($note) !== '' ? ' · ' . rc_text($note, 150) : '', $reason, $offerId]);
     $stage = ['accepted' => 'accepted', 'declined' => 'withdrawn', 'withdrawn' => 'rejected'][$to];
-    $db->prepare('UPDATE rc_application SET stage = ?, stage_at = NOW(), stage_note = ? WHERE id = ?')->execute([$stage, rc_text($note, 300), (int)$o['application_id']]);
+    $db->prepare('UPDATE rc_application SET stage = ?, stage_at = NOW(), stage_note = ?, end_reason = ? WHERE id = ?')->execute([$stage, rc_text($note, 300), $reason, (int)$o['application_id']]);
     rc_log($db, 'app', (int)$o['application_id'], 'offer:' . $to, (int)$u['id']);
 }
 

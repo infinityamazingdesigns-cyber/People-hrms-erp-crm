@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'cv': if (!($f = $one('cv'))) throw new RuntimeException('Pick a file.'); rc_need($u, 'manage'); rc_cv_add($db, $u, $id, $f[0], $f[1]); flash('CV added.'); break;
             case 'remove': rc_cand_remove($db, $u, $id, (string)($_POST['reason'] ?? '')); flash('Switched off.'); $to = 'index.php'; break;
             case 'erase': rc_cand_erase($db, $u, $id, (string)($_POST['reason'] ?? '')); flash('Personal details erased; the history stays.'); $to = 'index.php'; break;
-            case 'move': rc_move($db, $u, $id, (string)$_POST['to'], (string)($_POST['note'] ?? '')); flash('Moved.'); break;
+            case 'move': rc_move($db, $u, $id, (string)$_POST['to'], (string)($_POST['note'] ?? ''), (string)($_POST['reason'] ?? '')); flash('Moved.'); break;
             case 'apply': rc_app_add($db, $u, $id, (int)($_POST['req_id'] ?? 0) ?: null); flash('Added to the position.'); break;
             case 'rate': rc_rate($db, $u, $id, (int)$_POST['rating']); flash('Saved.'); break;
             case 'iv': riv_save($db, $u, $id, $_POST); flash('Interview scheduled.'); break;
@@ -42,7 +42,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'agency': riv_agency_add($db, $u, $id, $_POST); flash('Agency line added.'); break;
             case 'agencyoff': riv_agency_off($db, $u, $id, (int)($_POST['line'] ?? 0), (string)($_POST['reason'] ?? '')); flash('Line switched off.'); break;
             case 'offer': rc_offer_add($db, $u, $id, $_POST); flash('Offer recorded.'); break;
-            case 'offerdecide': rc_offer_decide($db, $u, $id, (string)$_POST['to'], (string)($_POST['note'] ?? '')); flash('Saved.'); break;
+            case 'offerdecide': rc_offer_decide($db, $u, $id, (string)$_POST['to'], (string)($_POST['note'] ?? ''), (string)($_POST['reason'] ?? '')); flash('Saved.'); break;
+            case 'ref': rcr_save($db, $u, $id, (int)($_POST['rid'] ?? 0), $_POST); flash('Reference saved.'); break;
+            case 'refoff': rcr_off($db, $u, $id, (int)($_POST['rid'] ?? 0), (string)($_POST['reason'] ?? '')); flash('Reference switched off.'); break;
             case 'onb': $oid = rc_to_onboarding($db, $u, $id); flash('Onboarding checklist #' . $oid . ' started.'); break;
             case 'settings':
                 if (!$isAdmin) throw new RuntimeException('Only the Super Admin changes these.');
@@ -67,6 +69,13 @@ if ($view === 'file') {
     echo is_resource($f['data']) ? stream_get_contents($f['data']) : $f['data']; exit;
 }
 
+if ($view === 'insights' && isset($_GET['csv']) && ($R['manage'] || $R['approve'])) {
+    $m = isset(RCI_MONTHS[(int)($_GET['m'] ?? 0)]) ? (int)$_GET['m'] : 6; $rows = rci_csv(rci_payload($db, $u, $m, $today));
+    audit($uid, 'rc_insights_csv', $m . ' months');
+    header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="hiring-insights-' . $today . '.csv"');
+    $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF"); foreach ($rows as $r) fputcsv($out, $r, ',', '"', '\\'); exit;
+}
+
 $bnames = []; foreach (branches(false) as $b) $bnames[(int)$b['id']] = $b['name'];
 $sel = fn(array $o, string $n, string $c, string $extra = '') => '<select name="' . $n . '"' . $extra . '>' . implode('', array_map(fn($k, $l) => '<option value="' . h((string)$k) . '"' . ((string)$k === $c ? ' selected' : '') . '>' . h($l) . '</option>', array_keys($o), $o)) . '</select>';
 $hidden = fn(string $a, int $id, string $back) => csrf_field() . '<input type="hidden" name="a" value="' . h($a) . '"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="back" value="' . h($back) . '">';
@@ -78,6 +87,7 @@ ui_head('Recruitment', $u, 'recruitment'); ?>
 <nav class="row" style="flex-wrap:wrap"><a class="btn sm<?= $view === 'home' ? '' : ' ghost' ?>" href="index.php">Positions</a>
 <?php if ($R['raise']): ?> <a class="btn sm<?= $view === 'newreq' ? '' : ' ghost' ?>" href="?view=newreq">Raise a requisition</a><?php endif; ?>
 <?php if ($R['manage']): ?> <a class="btn sm<?= $view === 'all' ? '' : ' ghost' ?>" href="?view=all">All candidates</a> <a class="btn sm<?= $view === 'add' ? '' : ' ghost' ?>" href="?view=add">Add candidate</a> <a class="btn sm<?= $view === 'pool' ? '' : ' ghost' ?>" href="?view=pool">Talent pool</a> <a class="btn sm<?= $view === 'search' ? '' : ' ghost' ?>" href="?view=search">Find</a><?php endif; ?>
+<?php if ($R['manage'] || $R['approve']): ?> <a class="btn sm<?= $view === 'insights' ? '' : ' ghost' ?>" href="?view=insights">Insights</a><?php endif; ?>
  <a class="btn sm ghost" href="panel.php">My interviews</a>
 <?php if ($isAdmin): ?> <a class="btn sm<?= $view === 'settings' ? '' : ' ghost' ?>" href="?view=settings">Settings</a><?php endif; ?></nav>
 
@@ -246,6 +256,22 @@ elseif ($view === 'add' && $R['manage']): $rq = (string)(int)($_GET['req'] ?? 0)
 <?php if ($set['agencies']): ?><select name="agency"><?php foreach ($set['agencies'] as $ag): ?><option><?= h($ag) ?></option><?php endforeach; ?><option value="_other">Other (type it)</option></select><?php endif; ?>
 <input name="agency_other" placeholder="<?= $set['agencies'] ? 'Other agency' : 'Agency name' ?>" maxlength="60"><input type="date" name="shared_on" max="<?= h($today) ?>" aria-label="Date shared"><input name="note" placeholder="Note" maxlength="300"><button class="btn sm ghost">Add</button></form></details></div>
 
+<?php $stop = rcr_gate((int)$set['refs_min'], $refs = rcr_list($db, (int)$c['id']));
+$reasonSel = '<select name="reason" aria-label="Reason"><option value="">Reason (if it ends)</option><optgroup label="Not taken forward">' . implode('', array_map(fn($x) => '<option>' . h($x) . '</option>', $set['reject_reasons'])) . '</optgroup><optgroup label="Withdrew">' . implode('', array_map(fn($x) => '<option>' . h($x) . '</option>', $set['decline_reasons'])) . '</optgroup></select>';
+$refForm = function (?array $r) use ($hidden, $sel, $c, $back) { $r ??= ['id' => 0, 'referee' => '', 'relation' => 'manager', 'company' => '', 'contact' => '', 'rehire' => '', 'verdict' => '', 'notes' => '', 'status' => 'asked', 'consent' => 0]; ?>
+<form method="post"><?= $hidden('ref', (int)$c['id'], $back . '#refs') ?><input type="hidden" name="rid" value="<?= (int)$r['id'] ?>"><div class="grid">
+<label>Referee <input name="referee" value="<?= h($r['referee']) ?>" required maxlength="120"></label><label>How they know the candidate <?= $sel(RCR_RELATIONS, 'relation', $r['relation']) ?></label>
+<label>Company <input name="company" value="<?= h($r['company']) ?>" maxlength="120"></label><label>Phone or email <input name="contact" value="<?= h($r['contact']) ?>" maxlength="160"></label>
+<label>Status <?= $sel(['asked' => 'Asked, no answer yet', 'done' => 'Completed'], 'status', $r['status']) ?></label><label>Overall <?= $sel(['' => '—'] + RCR_VERDICTS, 'verdict', $r['verdict']) ?></label>
+<label>Again? <?= $sel(['' => 'Not asked'] + RCR_REHIRE, 'rehire', $r['rehire']) ?></label></div>
+<label>What they said <textarea name="notes" rows="2" maxlength="2000"><?= h($r['notes']) ?></textarea></label>
+<label><input type="checkbox" name="consent" value="1"<?= $r['consent'] ? ' checked' : '' ?>> The candidate agreed to this check</label> <button class="btn sm">Save reference</button></form>
+<?php }; $live = array_filter($refs, fn($x) => $x['off_at'] === null); ?>
+<div class="card" id="refs"><h3>Reference checks <span class="muted"><?= count(array_filter($live, fn($x) => $x['status'] === 'done')) ?><?= (int)$set['refs_min'] ? ' of ' . (int)$set['refs_min'] . ' needed' : ' done' ?></span></h3>
+<?php foreach ($refs as $r): ?><div class="<?= $r['off_at'] ? 'muted' : '' ?>" style="padding:6px 0"><?= $r['off_at'] ? '<s>' : '' ?><b><?= h($r['referee']) ?></b> · <?= h(RCR_RELATIONS[$r['relation']] ?? '') ?><?= $r['company'] !== '' ? ' · ' . h($r['company']) : '' ?> — <?= h($r['status'] === 'done' ? (RCR_VERDICTS[$r['verdict']] ?? '') : 'Asked, no answer yet') ?><?= $r['off_at'] ? '</s> · switched off: ' . h($r['off_reason']) : '' ?>
+<?php if ($r['notes'] !== '' && !$r['off_at']): ?><div class="muted"><?= h($r['notes']) ?></div><?php endif; ?>
+<?php if (!$r['off_at']): ?><details><summary>Change</summary><?php $refForm($r); ?><form method="post" class="row"><?= $hidden('refoff', (int)$c['id'], $back . '#refs') ?><input type="hidden" name="rid" value="<?= (int)$r['id'] ?>"><input name="reason" placeholder="Why it is wrong" required><button class="btn sm ghost">Switch off</button></form></details><?php endif; ?></div><?php endforeach; ?>
+<details><summary>Add a reference</summary><?php $refForm(null); ?></details></div>
 <?php foreach ($apps as $a): $ab = $back . '#a' . (int)$a['id'];
     $r = $a['req_id'] ? rc_req_get($db, (int)$a['req_id']) : null; $ats = $r ? rc_ats($c, $r, $today) : null;
     $ivs = $db->prepare('SELECT * FROM rc_interview WHERE application_id = ? ORDER BY at'); $ivs->execute([(int)$a['id']]); $ivs = $ivs->fetchAll();
@@ -256,7 +282,7 @@ elseif ($view === 'add' && $R['manage']): $rq = (string)(int)($_GET['req'] ?? 0)
 <table><?php foreach ($ats['rows'] as $rw): if (!$rw['w']) continue; ?><tr><td><?= h($rw['label']) ?></td><td><?= $rw['on'] ? (int)round((float)$rw['v'] * 100) . '%' : '—' ?></td><td class="muted"><?= h($rw['d'] ?: 'Not checked') ?></td><td class="muted">weight <?= (int)$rw['w'] ?></td></tr><?php endforeach; ?></table>
 <?php if ($ats['miss']): ?><p class="muted">Skills not found: <?= h(implode(', ', $ats['miss'])) ?></p><?php endif; ?><p class="muted">A screening aid only — it never moves anyone.</p></details><?php endif; ?>
 <div class="row" style="flex-wrap:wrap">
-<form method="post" class="row"><?= $hidden('move', (int)$a['id'], $ab) ?><?= $sel(array_diff_key(RC_STAGES, [$a['stage'] => 1, 'offer' => 1]), 'to', '') ?><input name="note" placeholder="Note (needed to reject / hold / reopen)"><button class="btn sm">Move</button></form>
+<form method="post" class="row"><?= $hidden('move', (int)$a['id'], $ab) ?><?= $sel(array_diff_key(RC_STAGES, [$a['stage'] => 1, 'offer' => 1]), 'to', '') ?><?= $reasonSel ?><input name="note" placeholder="Note (or pick a reason)"><button class="btn sm">Move</button></form>
 <form method="post" class="row"><?= $hidden('rate', (int)$a['id'], $ab) ?><?= $sel(['' => 'HR rating'] + array_combine(range(1, 5), array_map(fn($n) => str_repeat('★', $n), range(1, 5))), 'rating', (string)$a['rating']) ?><button class="btn sm ghost">Rate</button></form>
 <?php if ($a['stage'] === 'accepted' && module_on('onboarding')): ?><form method="post"><?= $hidden('onb', (int)$a['id'], $ab) ?><button class="btn sm"><?= $a['onb_id'] ? 'Onboarding #' . (int)$a['onb_id'] . ' started' : 'Start onboarding' ?></button></form><?php endif; ?></div>
 <h4>Interviews</h4>
@@ -287,9 +313,10 @@ elseif ($view === 'add' && $R['manage']): $rq = (string)(int)($_GET['req'] ?? 0)
 <button class="btn sm">Schedule</button></form></details><?php endif; ?>
 <h4>Offer</h4>
 <?php foreach ($ofs as $o): ?><div><?= h($o['status']) ?><?= $money && $o['ctc'] !== null ? ' · ' . h((string)$o['ctc']) . ' per month' : '' ?><?= $o['join_date'] ? ' · joining ' . h((string)$o['join_date']) : '' ?><?= $o['valid_till'] ? ' · answer by ' . h((string)$o['valid_till']) : '' ?><?= $o['note'] !== '' ? ' — ' . h($o['note']) : '' ?>
-<?php if ($o['status'] === 'made'): ?><form method="post" class="row" style="display:inline-flex"><?= $hidden('offerdecide', (int)$o['id'], $ab) ?><?= $sel(['accepted' => 'Accepted', 'declined' => 'Declined by the candidate', 'withdrawn' => 'Withdrawn by us'], 'to', 'accepted') ?><input name="note" placeholder="Note (needed unless accepted)"><button class="btn sm">Save</button></form><?php endif; ?></div><?php endforeach; ?>
+<?php if ($o['status'] === 'made'): ?><form method="post" class="row" style="display:inline-flex"><?= $hidden('offerdecide', (int)$o['id'], $ab) ?><?= $sel(['accepted' => 'Accepted', 'declined' => 'Declined by the candidate', 'withdrawn' => 'Withdrawn by us'], 'to', 'accepted') ?><?= $sel(['' => 'Why declined'] + array_combine($set['decline_reasons'], $set['decline_reasons']), 'reason', '', ' aria-label="Why declined"') ?><input name="note" placeholder="Note (or pick a reason)"><button class="btn sm">Save</button></form><?php endif; ?></div><?php endforeach; ?>
 <?php if (!in_array($a['stage'], array_merge(RC_END, ['offer', 'accepted']), true)): ?>
-<details><summary>Record an offer</summary><form method="post"><?= $hidden('offer', (int)$a['id'], $ab) ?><div class="grid"><?php if ($money): ?><label>Pay (per month) <input name="ctc"></label><?php endif; ?><label>Joining <input type="date" name="join_date"></label><label>Answer by <input type="date" name="valid_till"></label><input name="note" placeholder="Note"></div><button class="btn sm">Record offer</button></form></details><?php endif; ?>
+<details><summary>Record an offer</summary><form method="post"><?= $hidden('offer', (int)$a['id'], $ab) ?>
+<?php if ($stop): ?><p class="note"><?= h(implode(' ', $stop)) ?></p><?php if ($R['approve']): ?><label>Go ahead anyway — why <input name="override" maxlength="200"></label><?php endif; ?><?php endif; ?><div class="grid"><?php if ($money): ?><label>Pay (per month) <input name="ctc"></label><?php endif; ?><label>Joining <input type="date" name="join_date"></label><label>Answer by <input type="date" name="valid_till"></label><input name="note" placeholder="Note"></div><button class="btn sm">Record offer</button></form></details><?php endif; ?>
 </div>
 <?php endforeach; ?>
 <form method="post" class="card row"><?= $hidden('apply', (int)$c['id'], $back) ?><?= $sel($reqOpts, 'req_id', '') ?><button class="btn sm ghost">Put on another position</button></form>
@@ -317,6 +344,25 @@ elseif ($view === 'pool' && $R['manage']): $board = rc_board($db, null, $today);
 <?php if ($q !== ''): ?><div class="card"><table><tr><th>Name</th><th>Title</th><th>Applications</th></tr><?php foreach ($rows as $x): ?><tr><td><a href="?view=cand&id=<?= (int)$x['id'] ?>"><?= h($x['name']) ?></a></td><td><?= h($x['cur_title']) ?></td><td class="muted"><?= h((string)$x['apps']) ?></td></tr><?php endforeach; ?>
 <?php if (!$rows): ?><tr><td colspan="3" class="muted">No one found.</td></tr><?php endif; ?></table></div><?php endif; ?>
 
+<?php elseif ($view === 'insights' && ($R['manage'] || $R['approve'])):
+    $m = isset(RCI_MONTHS[(int)($_GET['m'] ?? 0)]) ? (int)$_GET['m'] : 6; $d = rci_payload($db, $u, $m, $today); $ag = $d['ageing']; $top = max(1, $d['funnel'][0]['n']);
+    $dy = fn(?float $v) => $v === null ? '—' : ($v + 0) . ' day' . ($v == 1 ? '' : 's');
+    $tbl = function (string $h, array $rows, string $none) { ?><div class="card"><h3><?= h($h) ?></h3><?php if (!$rows): ?><p class="muted"><?= h($none) ?></p><?php else: ?><table><?php foreach ($rows as $l => $n): ?><tr><td><?= h((string)$l) ?></td><td><b><?= (int)$n ?></b></td></tr><?php endforeach; ?></table><?php endif; ?></div><?php }; ?>
+<form method="get" class="row"><input type="hidden" name="view" value="insights"><label>Applications received <select name="m" onchange="this.form.submit()"><?php foreach (RCI_MONTHS as $k => $l): ?><option value="<?= $k ?>"<?= $k === $m ? ' selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select></label> <button class="btn sm ghost">Show</button> <a class="btn sm ghost" href="?view=insights&amp;m=<?= $m ?>&amp;csv=1">CSV</a></form>
+<div class="grid"><div class="card"><b><?= $d['apps'] ?></b><div class="muted">Applications</div></div><div class="card"><b><?= $dy($d['to_offer']) ?></b><div class="muted">Received to offer (middle value)</div></div>
+<div class="card"><b><?= $dy($d['to_join']) ?></b><div class="muted">Received to joined (middle value)</div></div><div class="card"><b><?= $d['offers']['rate'] === null ? '—' : $d['offers']['rate'] . '%' ?></b><div class="muted">Offers accepted</div></div>
+<div class="card"><b><?= $dy($ag['fill_days']) ?></b><div class="muted">Approved to filled (<?= $ag['filled'] ?> filled)</div></div></div>
+<div class="card"><h2>Funnel</h2><table><thead><tr><th>Stage</th><th>Reached</th><th></th><th>Of the step before</th><th>Time in the stage</th></tr></thead><tbody>
+<?php foreach ($d['funnel'] as $f): ?><tr><td><?= h($f['label']) ?></td><td><b><?= $f['n'] ?></b></td><td style="min-width:120px"><div style="height:10px;border-radius:5px;background:var(--brand,#1F3864);width:<?= round($f['n'] * 100 / $top) ?>%"></div></td><td><?= $f['pass'] === null ? '' : $f['pass'] . '%' ?></td><td><?= $dy($f['days']) ?></td></tr><?php endforeach; ?></tbody></table>
+<p class="muted">A stage that was skipped counts as reached. Time is the middle value of those who have left the stage.</p></div>
+<div class="card"><h2>Open positions by age</h2><p><?php foreach ($ag['bands'] as $l => $n): ?><span class="pill"><?= h($l) ?>: <b><?= $n ?></b></span> <?php endforeach; ?><?php if ($ag['late']): ?><span class="pill off">Past the hire-by date: <b><?= $ag['late'] ?></b></span><?php endif; ?></p>
+<table><thead><tr><th>Position</th><th>Branch</th><th>Open for</th><th>Joined</th><th>In process</th><th>Hire by</th></tr></thead><tbody><?php foreach ($ag['rows'] as $r): ?><tr><td><a href="?view=req&amp;id=<?= (int)$r['id'] ?>"><?= h($r['ref'] . ' · ' . $r['title']) ?></a><?= $r['status'] === 'hold' ? ' <span class="muted">On hold</span>' : '' ?></td><td><?= h($bnames[(int)$r['branch_id']] ?? '') ?></td><td><?= $r['days'] ?> days</td><td><?= (int)$r['joined'] ?> of <?= (int)$r['openings'] ?></td><td><?= (int)$r['active'] - (int)$r['joined'] ?></td><td><?= h((string)$r['hire_by']) ?><?= $r['late'] ? ' <span class="pill off">Late</span>' : '' ?></td></tr><?php endforeach; ?>
+<?php if (!$ag['rows']): ?><tr><td colspan="6" class="muted">No open positions.</td></tr><?php endif; ?></tbody></table></div>
+<div class="card"><h2>Where applications come from</h2><table><thead><tr><th>Source</th><th>Received</th><th>Interviewed</th><th>Offered</th><th>Joined</th></tr></thead><tbody><?php foreach ($d['sources'] as $k => $x): ?><tr><td><?= h((string)$k) ?></td><td><?= $x['n'] ?></td><td><?= $x['interview'] ?></td><td><?= $x['offer'] ?></td><td><?= $x['joined'] ?></td></tr><?php endforeach; ?>
+<?php if (!$d['sources']): ?><tr><td colspan="5" class="muted">No applications in this period.</td></tr><?php endif; ?></tbody></table></div>
+<div class="grid"><?php $fr = []; foreach ($d['ended_from'] as $k => $n) $fr[RC_STAGES[$k]] = $n;
+    $tbl('Stage where applications ended', $fr, 'None ended.'); $tbl('Why not taken forward', $d['why']['rejected'], 'None.'); $tbl('Why they withdrew', $d['why']['withdrawn'], 'None.'); $tbl('Why offers were declined', $d['declined'], 'None declined.'); ?></div>
+
 <?php elseif ($view === 'settings' && $isAdmin): $roles = role_labels(); ?>
 <form method="post" class="card"><?= csrf_field() ?><input type="hidden" name="a" value="settings"><h2>Settings</h2>
 <?php foreach (['manage_roles' => 'Who runs the pipeline (candidates, interviews, offers)', 'approve_roles' => 'Who approves requisitions', 'raise_roles' => 'Who raises requisitions'] as $k => $l): ?>
@@ -329,6 +375,9 @@ elseif ($view === 'pool' && $R['manage']): $board = rc_board($db, null, $today);
 <div class="grid"><label>Interview length (minutes) <input type="number" name="iv_mins" min="10" max="480" value="<?= (int)$set['iv_mins'] ?>"></label>
 <label>Evaluation opens before the start (minutes) <input type="number" name="eval_open_min" min="0" max="240" value="<?= (int)$set['eval_open_min'] ?>"></label></div>
 <label>Agencies a CV may already be shared with (one per line) <textarea name="agencies_text" rows="3"><?= h(implode("\n", $set['agencies'])) ?></textarea></label>
+<h3>Reasons and reference checks</h3><div class="grid"><label>Why someone is not taken forward (one per line) <textarea name="reject_reasons_text" rows="6"><?= h(implode("\n", $set['reject_reasons'])) ?></textarea></label>
+<label>Why someone withdraws or declines (one per line) <textarea name="decline_reasons_text" rows="6"><?= h(implode("\n", $set['decline_reasons'])) ?></textarea></label></div>
+<label>Completed reference checks needed before an offer (0 = not required) <input type="number" name="refs_min" min="0" max="5" value="<?= (int)$set['refs_min'] ?>"></label>
 <p class="muted">A role raising or approving requisitions also needs the module on Admin → Modules.</p>
 <button class="btn">Save</button></form>
 <?php else: ?><div class="card">Not available.</div><?php endif;

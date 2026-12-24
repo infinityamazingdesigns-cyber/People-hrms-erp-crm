@@ -2,7 +2,7 @@
 
 Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
-**66 modules** — 66 ready · 0 porting · 0 planned
+**67 modules** — 67 ready · 0 porting · 0 planned
 
 ## For me
 
@@ -30,6 +30,7 @@ Generated from `config/modules.php` by `php tools/gen_docs.php`.
 | **KYC & bank** `kyc` | Tax ID, national ID (last 4 only), social-security / PF number, bank — sealed at rest, masked, verified by HR. | profile | Employee, HR Manager, HR Operations, Super Admin | Ready |
 | **Letter desk** `letters` | Offer, appointment, confirmation, increment, relieving letters; approval, signed PDF, verify code, e-acceptance. | employees | Super Admin, HR Manager, HR Operations, CEO / Director | Ready |
 | **Group insurance** `insurance` | Health / accident / life policies with their copy and renewal reminder; who is covered, card numbers, nominees; insurer's list matched to codes; policy copy requests. | employees | Super Admin, HR Manager | Ready |
+| **Certifications & expiry** `certs` | Licences, permits and certificates people hold, with scans and end dates; reminders before each one ends and once it has. | employees | Super Admin, HR Manager, HR Operations | Ready |
 
 ## Attract & hire
 
