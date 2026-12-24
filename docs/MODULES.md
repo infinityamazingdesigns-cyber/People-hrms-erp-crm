@@ -2,7 +2,7 @@
 
 Generated from `config/modules.php` by `php tools/gen_docs.php`.
 
-**69 modules** — 69 ready · 0 porting · 0 planned
+**70 modules** — 70 ready · 0 porting · 0 planned
 
 ## For me
 
@@ -33,6 +33,7 @@ Generated from `config/modules.php` by `php tools/gen_docs.php`.
 | **Certifications & expiry** `certs` | Licences, permits and certificates people hold, with scans and end dates; reminders before each one ends and once it has. | employees | Super Admin, HR Manager, HR Operations | Ready |
 | **Family & nominations** `family` | Family members and nominees with shares and guardians, a declaration to print and sign, each person's own confirmation, who is still missing, and every earlier version. | employees | Super Admin, HR Manager, HR Operations | Ready |
 | **HR worklist & Employee 360** `worklist` | One list of what is missing or due across people's records, most urgent first, and one read-only overview of a person from every module you may open. | employees | Super Admin, HR Manager, HR Operations | Ready |
+| **Request desk** `requests` | People ask, the right team answers: categories with their own team, targets in office hours, reminders when late, confidential and salary requests kept apart, saved answers, reports. | employees | Super Admin, HR Manager, HR Operations | Ready |
 
 ## Attract & hire
 

@@ -23,6 +23,7 @@ function jobs_catalog(): array {
         'quality' => ['Complaints & CAPA reminders', 'quality', 3600, 'quality.php', fn(PDO $db): string => qc_alert_tick($db) . ' reminder(s)'],
         'contracts' => ['Agreements and documents ending soon', 'contracts', 6 * 3600, 'contracts.php', fn(PDO $db): string => ct_alert_tick($db, date('Y-m-d')) . ' reminder(s)'],
         'certs' => ['Certificates ending soon', 'certs', 6 * 3600, 'certs.php', fn(PDO $db): string => crt_alert_tick($db, date('Y-m-d')) . ' reminder(s)'],
+        'requests' => ['Request desk reminders, late steps, closing', 'requests', 900, 'requests.php', function (PDO $db): string { [$n, $c] = rq_tick($db); return "$n notice(s), $c closed"; }],
         'courier' => ['Courier photos past retention', 'courier', 6 * 3600, 'courier.php', fn(PDO $db): string => cour_purge($db, true) . ' photo(s) cleared'],
     ];
 }

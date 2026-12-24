@@ -1,6 +1,6 @@
 <?php
 // My day — the signed-in login's own day on one page: today's punches, every request of theirs on one tracker (attendance
-// corrections, leave, expense claims, letter requests, profile updates, asset issues) with where each stands, letters
+// corrections, leave, expense claims, letter requests, profile updates, asset issues, requests to the desk) with where each stands, letters
 // issued to them, open tasks given to them, unread notices, latest announcements, quick actions to the screens they may
 // open. Read only, own data only (the session's login and its linked employee code — no parameter picks a person), never
 // a money figure. Each part shows while its module is on. Pure functions first.
@@ -11,7 +11,8 @@ const MD_MAX = 25;    // requests on the tracker at most
 /** kind => [label, module, link to the own screen]. */
 const MD_KINDS = ['att' => ['Attendance correction', 'attendance', 'modules/attendance/requests.php'], 'leave' => ['Leave', 'leave', 'modules/leave/index.php'],
                   'claim' => ['Expense claim', 'claims', 'modules/claims/index.php'], 'letter' => ['Letter request', 'letters', 'modules/letters/mine.php'],
-                  'profile' => ['Profile update', 'profile', 'modules/profile/index.php'], 'asset' => ['Asset issue', 'assets', 'modules/assets/mine.php']];
+                  'profile' => ['Profile update', 'profile', 'modules/profile/index.php'], 'asset' => ['Asset issue', 'assets', 'modules/assets/mine.php'],
+                  'request' => ['Request', 'requests', 'modules/requests/mine.php']];
 
 /* ---------------- pure ---------------- */
 
@@ -30,6 +31,10 @@ function md_stage(string $kind, array $r): array {
         case 'letter': $o = $two(['Asked', 'HR', 'Done'], ['open' => 1, 'done' => 2], ['done'], ['closed']); $o['line'] = ['open' => 'With HR', 'done' => 'Letter issued', 'closed' => 'Closed by HR'][$st] ?? $st; return $o;
         case 'profile': $o = $two(['Sent', 'HR', 'Done'], ['hr' => 1, 'approved' => 2, 'partly' => 2], ['approved', 'partly'], ['rejected', 'withdrawn']); $o['line'] = ['hr' => 'With HR', 'approved' => 'Accepted', 'partly' => 'Partly accepted', 'rejected' => 'Sent back', 'withdrawn' => 'Withdrawn'][$st] ?? $st; return $o;
         case 'asset': $o = $two(['Reported', 'HR / IT', 'Resolved'], ['open' => 1, 'resolved' => 2, 'closed' => 2], ['resolved', 'closed'], []); $o['line'] = $o['state'] === 'done' ? 'Resolved' : 'Being looked at'; return $o;
+        case 'request':
+            $o = $two(['Sent', 'Being worked on', 'Answered', 'Closed'], ['new' => 0, 'solution_provided' => 2, 'closed' => 3, 'rejected' => 3, 'cancelled' => 3], ['closed'], ['rejected', 'cancelled']);
+            if (!in_array($st, ['new', 'solution_provided', 'closed', 'rejected', 'cancelled'], true)) $o['at'] = 1;
+            $o['line'] = ['new' => 'Sent', 'waiting_info' => 'Waiting for your reply', 'solution_provided' => 'Answered — is it solved?', 'closed' => 'Closed', 'rejected' => 'Not accepted', 'cancelled' => 'Cancelled'][$st] ?? 'Being worked on'; return $o;
     }
     return ['steps' => [], 'at' => 0, 'state' => 'open', 'line' => $st];
 }
@@ -70,6 +75,7 @@ function md_payload(PDO $db, array $u, string $today): array {
     if ($on('letters')) $add('letter', md_rows($db, "SELECT r.id, r.status, t.name AS what, COALESCE(r.done_at, r.created_at) AS at FROM letter_request r LEFT JOIN letter_template t ON t.id = r.template_id WHERE r.$mine AND (r.status = 'open' OR r.created_at >= ? OR r.done_at >= ?)", [...$mp, $since, $since]), 'what');
     if ($on('profile')) $add('profile', md_rows($db, "SELECT id, status, '' AS what, COALESCE(decided_at, created_at) AS at FROM employee_profile_change WHERE $mine AND (status = 'hr' OR created_at >= ? OR decided_at >= ?)", [...$mp, $since, $since]), '');
     if ($on('assets')) $add('asset', md_rows($db, "SELECT id, status, type AS what, COALESCE(resolved_at, created_at) AS at FROM asset_issue WHERE $mine AND (status = 'open' OR created_at >= ? OR resolved_at >= ?)", [...$mp, $since, $since]), 'what');
+    if ($on('requests')) $add('request', md_rows($db, "SELECT id, status, CONCAT(ref, ' ', subject) AS what, COALESCE(closed_at, created_at) AS at FROM rq_ticket WHERE for_user = ? AND (status NOT IN ('closed','rejected','cancelled') OR closed_at >= ?)", [$uid, $since]), 'what');
     $o['requests'] = md_sort($items, $today);
     if ($on('letters') && $code !== '') $o['letters'] = md_rows($db, "SELECT l.id, l.ref, t.name, l.issued_at FROM letter l LEFT JOIN letter_template t ON t.id = l.template_id WHERE l.emp_code = ? AND l.status = 'issued' ORDER BY l.issued_at DESC LIMIT 5", [$code]);
     if ($on('tasks')) { $t = md_rows($db, "SELECT SUM(due_date < ?) late, SUM(due_date = ?) today, COUNT(*) n FROM task WHERE assignee_id = ? AND done_at IS NULL AND removed_at IS NULL", [$today, $today, $uid])[0] ?? null; $o['tasks'] = $t ? array_map('intval', $t) : null; }

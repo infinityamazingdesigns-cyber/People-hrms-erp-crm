@@ -66,6 +66,7 @@ function hm_waiting(PDO $db, array $u): array {
     $try('courier', 'courier', fn() => [['Couriers waiting for you at reception', cour_waiting_mine($db, $u)['n'], 'modules/courier/mine.php']], true);
     $try('uniform', 'uniform', fn() => [['Uniform / PPE / bed entries to confirm', unf_waiting($db, $u), 'modules/uniform/index.php?view=confirm']]);
     $try('stationery', 'stationery', function () use ($db, $u) { $w = stn_waiting($db, $u); return [['Stationery requests to approve', $w['approve'], 'modules/stationery/index.php'], ['Stationery to issue', $w['issue'], 'modules/stationery/index.php']]; });
+    $try('requests', 'requests', function () use ($db, $u) { $w = rq_waiting($db, $u); return [['Requests to handle', $w['desk'], 'modules/requests/index.php'], ['Your requests waiting for you', $w['mine'], 'modules/requests/mine.php']]; }, true);
     $try('celebrate', 'celebrate', fn() => [['Celebrations today without a card', cel_today_missing($db, $u), 'modules/celebrate/index.php']]);
     $try('candidates', 'cand_docs', fn() => cand_can($u) ? [['Candidate documents to check', cd_waiting($db), 'modules/candidates/index.php']] : []);
     $try('recruitment', 'recruitment', fn() => [['Interviews to evaluate', riv_waiting($db, (int)$u['id']), 'modules/recruitment/panel.php']], true);

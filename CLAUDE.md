@@ -197,6 +197,13 @@ A product for **any** organisation. Nothing in this repository may belong to one
   through `wl_from()` (source module on, open to the login) plus that module's own rule; never amounts, ID numbers, notes or
   ratings; branch scope, never one's own record, leavers out. A new module with something HR must chase adds one line in
   `WL_CHECKS` or one `$add()` card. Tests WL01–WL09.
+- **Request desk** (`modules/requests/`, `lib/requests.php`): teams (`rq_team` / `rq_member`, leads) handle the requests of their
+  categories; anyone in a team opens the desk (`rq_ctx()`), the HR desk roles see every team's in their branches. `rq_can_work()`
+  is the one rule: never one's own request, salary categories only with the pay data class or Payroll itself, confidential = handler + leads + HR
+  desk, referred = HR desk only. The handler never closes: the person confirms, or `rq_tick()` closes after no reply. Targets run
+  in office hours without weekly offs and holidays and stop while the person or an approval is awaited (`rq_set()` is the only
+  place that writes a status). Notices never carry the text; a confidential one not even the subject. Nothing deleted; audit
+  `rq_` chained. Tests RQD01–RQD12.
 - **Worker bank account request letter** (`lib/prd_letter.php`, Production → worker → Bank account request letter): print view
   only, nothing stored, audited `prd_bank_letter`; banks and own wording are Production settings — never a bank typed in code.
   Test PW42.
