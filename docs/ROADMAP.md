@@ -18,6 +18,7 @@ Generated from `config/modules.php`. Order of porting: see `PORTING.md`.
 - [x] Group insurance (`insurance`)
 - [x] Certifications & expiry (`certs`)
 - [x] Family & nominations (`family`)
+- [x] HR worklist & Employee 360 (`worklist`)
 - [x] Recruitment pipeline (`recruitment`)
 - [x] Careers page (`careers`)
 - [x] Candidate portal (`candidates`)
