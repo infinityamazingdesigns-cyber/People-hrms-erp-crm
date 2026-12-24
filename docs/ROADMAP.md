@@ -19,6 +19,7 @@ Generated from `config/modules.php`. Order of porting: see `PORTING.md`.
 - [x] Certifications & expiry (`certs`)
 - [x] Family & nominations (`family`)
 - [x] HR worklist & Employee 360 (`worklist`)
+- [x] Request desk (`requests`)
 - [x] Recruitment pipeline (`recruitment`)
 - [x] Careers page (`careers`)
 - [x] Candidate portal (`candidates`)

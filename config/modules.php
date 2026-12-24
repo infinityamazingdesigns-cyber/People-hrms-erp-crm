@@ -90,6 +90,9 @@ return [
     'worklist' => ['name' => 'HR worklist & Employee 360', 'group' => 'people', 'needs' => ['employees'], 'status' => 'built',
         'about' => 'One list of what is missing or due across people\'s records, most urgent first, and one read-only overview of a person from every module you may open.',
         'roles' => ['SUPERADMIN', 'HRMANAGER', 'HROPS'], 'entry' => 'modules/worklist/', 'ref' => ['emp_worklist.php', 'lib/emp_worklist.php', 'emp360.php', 'lib/emp360.php']],
+    'requests' => ['name' => 'Request desk', 'group' => 'people', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My requests', 'modules/requests/mine.php', 'Ask HR, payroll, IT or the office for something and follow the answer.'],
+        'about' => 'People ask, the right team answers: categories with their own team, targets in office hours, reminders when late, confidential and salary requests kept apart, saved answers, reports.',
+        'roles' => ['SUPERADMIN', 'HRMANAGER', 'HROPS'], 'entry' => 'modules/requests/', 'ref' => ['request.php', 'lib/requests.php', 'lib/requests_sla.php', 'lib/requests_kb.php']],
 
     /* ---------------- Attract & hire ---------------- */
     'recruitment' => ['name' => 'Recruitment pipeline', 'group' => 'hiring', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My interviews', 'modules/recruitment/panel.php', 'Your interview calendar; give your scored evaluation.'],

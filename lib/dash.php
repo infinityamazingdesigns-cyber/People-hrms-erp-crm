@@ -87,6 +87,11 @@ function dash_cards(): array {
             $nt = (int)dash_one($db, 'SELECT COUNT(*) FROM employee e WHERE e.resign_date IS NOT NULL AND e.last_day >= ?' . dash_br($c, 'e.branch_id'), [$c['today']]);
             return ['value' => "+$j / −$x", 'sub' => "joined / left in the period · $nt on notice", 'bars' => [['Joined', $j], ['Left', $x], ['On notice', $nt]], 'link' => 'modules/mis/', 'tone' => $x > $j ? 'warn' : 'ok'];
         }],
+        'people.requests' => ['people', 'Requests', 'requests', false, function (PDO $db, array $c) {
+            $by = dash_pairs($db, "SELECT m.name, COUNT(*) FROM rq_ticket t JOIN rq_team m ON m.id = t.team_id WHERE t.status NOT IN ('solution_provided','closed','rejected','cancelled')" . dash_br($c, 't.branch_id') . ' GROUP BY m.name ORDER BY 2 DESC LIMIT 8', []);
+            $late = (int)dash_one($db, "SELECT COUNT(*) FROM rq_ticket t WHERE t.status NOT IN ('waiting_info','pending_approval','solution_provided','closed','rejected','cancelled') AND t.solve_due < NOW()" . dash_br($c, 't.branch_id'), []);
+            return ['value' => dash_n(array_sum(array_column($by, 1))), 'sub' => "open requests, by team · $late late", 'bars' => $by, 'link' => 'modules/requests/', 'tone' => $late ? 'warn' : 'ok'];
+        }],
         'time.today' => ['time', 'Present today', 'attendance', false, function (PDO $db, array $c) {
             $p = (int)dash_one($db, 'SELECT COUNT(DISTINCT p.emp_code) FROM attendance_punch p WHERE p.day = ?' . dash_br($c, 'p.branch_id'), [$c['today']]);
             $days = dash_pairs($db, 'SELECT DATE_FORMAT(p.day, "%d %b"), COUNT(DISTINCT p.emp_code) FROM attendance_punch p WHERE p.day BETWEEN ? AND ?' . dash_br($c, 'p.branch_id') . ' GROUP BY p.day ORDER BY p.day', [date('Y-m-d', strtotime($c['today'] . ' -13 day')), $c['today']]);
