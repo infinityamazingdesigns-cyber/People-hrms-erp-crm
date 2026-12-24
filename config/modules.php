@@ -84,6 +84,9 @@ return [
     'certs' => ['name' => 'Certifications & expiry', 'group' => 'people', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My certificates', 'modules/certs/mine.php', 'Your licences and certificates, and when each one ends.'],
         'about' => 'Licences, permits and certificates people hold, with scans and end dates; reminders before each one ends and once it has.',
         'roles' => ['SUPERADMIN', 'HRMANAGER', 'HROPS'], 'entry' => 'modules/certs/', 'ref' => ['emp_cert.php', 'lib/emp_cert.php']],
+    'family' => ['name' => 'Family & nominations', 'group' => 'people', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My family & nominees', 'modules/family/mine.php', 'The family members and nominees HR holds for you; confirm them or ask for a correction.'],
+        'about' => 'Family members and nominees with shares and guardians, a declaration to print and sign, each person\'s own confirmation, who is still missing, and every earlier version.',
+        'roles' => ['SUPERADMIN', 'HRMANAGER', 'HROPS'], 'entry' => 'modules/family/', 'ref' => ['emp_family.php', 'my_family.php', 'lib/emp_family.php']],
 
     /* ---------------- Attract & hire ---------------- */
     'recruitment' => ['name' => 'Recruitment pipeline', 'group' => 'hiring', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My interviews', 'modules/recruitment/panel.php', 'Your interview calendar; give your scored evaluation.'],

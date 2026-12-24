@@ -516,7 +516,7 @@ function fin_submit_in(PDO $db, array $R, int $uid, array $B, int $id, int $tota
     $db->prepare('UPDATE fin_voucher SET status = "waiting", need = ?, approver_id = ?, submitted_by = ?, submitted_at = NOW(), decided_by = NULL, decided_at = NULL, decide_note = NULL WHERE id = ?')
        ->execute([$route[0], $route[0] === 'approver' ? ($route[1] ?: null) : null, $uid, $id]);
     fin_log($db, $uid, 'voucher_submit', 'voucher', (string)$id, $route[0] === 'approver' ? 'to the approver' : 'to a head / manager');
-    if ($route[0] === 'approver' && $route[1] && function_exists('notify_user')) notify_user($db, $route[1], 'finance', 'Voucher to approve', 'A voucher waits for your approval.', 'modules/finance/index.php?v=voucher&id=' . $id);
+    if ($route[0] === 'approver' && $route[1]) module_notify($db, $route[1], 'finance', 'Voucher to approve', 'A voucher waits for your approval.', 'modules/finance/index.php?v=voucher&id=' . $id);
 }
 
 /** Inside a transaction: give the number and post. */
@@ -564,7 +564,7 @@ function fin_voucher_decide(PDO $db, array $R, int $uid, int $id, bool $ok, stri
         else { $db->prepare('UPDATE fin_voucher SET status = "draft", need = "" WHERE id = ?')->execute([$id]); fin_log($db, $uid, 'voucher_back', 'voucher', (string)$id, 'note'); }
         $db->commit();
     } catch (Throwable $e) { if ($db->inTransaction()) $db->rollBack(); throw $e; }
-    if (function_exists('notify_user') && (int)$v['created_by'] !== $uid) notify_user($db, (int)$v['created_by'], 'finance', $ok ? 'Voucher posted' : 'Voucher sent back', $ok ? 'Your voucher was approved and posted.' : 'Your voucher came back: ' . $note, 'modules/finance/index.php?v=voucher&id=' . $id);
+    if ((int)$v['created_by'] !== $uid) module_notify($db, (int)$v['created_by'], 'finance', $ok ? 'Voucher posted' : 'Voucher sent back', $ok ? 'Your voucher was approved and posted.' : 'Your voucher came back: ' . $note, 'modules/finance/index.php?v=voucher&id=' . $id);
 }
 
 /** Reverse a posted voucher with a new posted voucher of opposite lines; the original stays, marked. Returns the new id. */

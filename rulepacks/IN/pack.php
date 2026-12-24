@@ -157,6 +157,9 @@ return [
     'returns' => ['ecr' => 'PF return (ECR text)', 'esi' => 'ESI monthly sheet (CSV)', 'state' => 'Professional tax and labour welfare fund by state (CSV)'],
     // Statutory compliance: schemes, which payslip lines make up each, and public national links / dues / registrations
     // seeded once (the Super Admin confirms each; state links and dues are added for the organisation's own states).
+    'nomination' => [   // words printed on the family & nomination declaration; the organisation may type its own
+        'heading' => 'For provident fund and pension (Form 2), gratuity (Form F) and state insurance (Form 1)',
+        'declaration' => 'I declare that the family members and nominees above are correct, for my provident fund and pension nomination, my gratuity nomination and my state insurance family declaration, and that I will tell the company of any change.'],
     'statutory' => [
         'schemes' => ['pf' => 'Provident fund (EPFO)', 'esi' => 'State insurance (ESIC)', 'pt' => 'Professional tax', 'lwf' => 'Labour welfare fund',
                       'tds' => 'Income tax on salary (TDS)', 'lab' => 'Labour laws & registrations'],

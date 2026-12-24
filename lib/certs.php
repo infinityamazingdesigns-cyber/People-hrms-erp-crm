@@ -153,16 +153,11 @@ function crt_alert_tick(PDO $db, string $today): int {
     foreach ($s->fetchAll() as $r) {
         if (emp_status($r, $today) === 'left' || ($step = crt_step($r['expires_on'], $today, $S['alert_days'])) === null) continue;
         $ins->execute([$r['cert_id'], $r['expires_on'], $step]); if (!$ins->rowCount()) continue;
-        if ($keep === null) {
-            $q = $db->prepare('SELECT DISTINCT u.id, u.emp_code, u.is_owner FROM users u LEFT JOIN user_role r ON r.user_id = u.id WHERE u.active = 1 AND (r.role_code IN (' . implode(',', array_fill(0, count($S['edit_roles']), '?')) . ')' . (in_array('SUPERADMIN', $S['edit_roles'], true) ? ' OR u.is_owner = 1' : '') . ')');
-            $q->execute($S['edit_roles']);
-            $keep = array_map(fn($k) => $k + ['roles' => user_roles((int)$k['id'], (bool)$k['is_owner']), 'branches' => user_branch_ids((int)$k['id'])], $q->fetchAll());
-            $keep = array_values(array_filter($keep, fn($k) => module_allowed($k, 'certs')));
-        }
+        $keep ??= module_logins($db, 'certs', $S['edit_roles']);
         $when = date('j M Y', strtotime((string)$r['expires_on'])); $end = $step === 0 ? "ended on $when" : "ends on $when";
-        foreach ($keep as $k) if (crt_may($k, $r)) { notify_user($db, (int)$k['id'], 'certs', $step === 0 ? 'Certificate ended' : 'Certificate ending', $r['name'] . ' · ' . $r['kind'] . ' ' . $end, 'modules/certs/index.php?e=' . (int)$r['id']); $n++; }
+        foreach ($keep as $k) if (crt_may($k, $r)) { module_notify($db, (int)$k['id'], 'certs', $step === 0 ? 'Certificate ended' : 'Certificate ending', $r['name'] . ' · ' . $r['kind'] . ' ' . $end, 'modules/certs/index.php?e=' . (int)$r['id']); $n++; }
         $q = $db->prepare("SELECT id FROM users WHERE active = 1 AND emp_code <> '' AND emp_code = ?"); $q->execute([$r['code']]);
-        foreach ($q->fetchAll() as $o) { notify_user($db, (int)$o['id'], 'certs', $step === 0 ? 'Your certificate ended' : 'Your certificate is ending', $r['kind'] . ' ' . $end . '. Please renew it and give HR the new copy.', 'modules/certs/mine.php'); $n++; }
+        foreach ($q->fetchAll() as $o) { module_notify($db, (int)$o['id'], 'certs', $step === 0 ? 'Your certificate ended' : 'Your certificate is ending', $r['kind'] . ' ' . $end . '. Please renew it and give HR the new copy.', 'modules/certs/mine.php'); $n++; }
     }
     return $n;
 }
