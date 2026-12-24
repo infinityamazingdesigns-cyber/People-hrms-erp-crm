@@ -83,22 +83,23 @@
 | 2026-12-24 | Hiring insights (funnel, time in stage, ageing, reasons, sources, offers) + reference checks before an offer | lib/recruit_funnel.php, lib/reference_check.php | path from our own log; both reason lists and the number of references → settings; quality of hire left |
 | 2026-12-24 | Certifications & expiry (new module, own page, reminders, scans) | lib/emp_cert.php, emp_cert.php | kinds, reminder days, roles → settings; spreadsheet / ZIP import left |
 | 2026-12-24 | Family & nominations (new module, versions, own confirmation, declaration to print) | lib/emp_family.php, emp_family.php, my_family.php | relations, number of nominees, guardian age, wording → settings / India pack; cover per dependant left |
+| 2026-12-24 | HR worklist & Employee 360 (new module, read only, checks and cards from each module's own rule) | lib/emp_worklist.php, emp_worklist.php, lib/emp360.php, emp360.php | which checks → setting; cover per dependant and skills card left |
+
 
 ## Waiting to be ported (reviewed 2026-12-24, reference commit 62ff583)
 
 In suggested order; each is its own pull request.
 
-1. **HR worklist and Employee 360** — one to-do list across people's records (with provident fund members who have no nominee, cover per dependant); one read-only overview per person.
-2. **Request desk** — requests to HR / payroll / IT / admin with working-hour targets, pause, escalation, solutions.
-3. **Hiring, part 2** — self-booked interviews, status messages, referrals, talent-pool alerts, feedback reminders, candidate survey, quality of hire.
-4. **Requisition close path** — link a hire to its requisition; close when the seats are filled.
-5. **Skill matrix** — role requirements, gaps to training, bench strength, re-verification.
-6. **Uniform additions** — requests, sizes, role allowance, return on exit.
-7. **Assessments** — situational questions, campaigns, attempt limits, languages.
-8. **Transport** — routes, vendors, contracts, driver duty, planned against actual.
-9. **Exhibitions** — events, lead capture by QR and card, visit booking.
-10. **Executive office** — tasks, diary, briefings, contacts, mailbox reading.
-11. **CRM additions** — marketing leads, lead priority, no-activity and validity alerts, salesperson filter, busbar-style quotation recipes.
-12. **Chat assistant** — own records, approvals and reports by chat.
-13. **Labour welfare fund by state** — on / off and payer per state, in the India rule pack.
-14. **Appearance** — more themes, reading fonts, page width, adaptive tables.
+1. **Request desk** — requests to HR / payroll / IT / admin with working-hour targets, pause, escalation, solutions.
+2. **Hiring, part 2** — self-booked interviews, status messages, referrals, talent-pool alerts, feedback reminders, candidate survey, quality of hire.
+3. **Requisition close path** — link a hire to its requisition; close when the seats are filled.
+4. **Skill matrix** — role requirements, gaps to training, bench strength, re-verification.
+5. **Uniform additions** — requests, sizes, role allowance, return on exit.
+6. **Assessments** — situational questions, campaigns, attempt limits, languages.
+7. **Transport** — routes, vendors, contracts, driver duty, planned against actual.
+8. **Exhibitions** — events, lead capture by QR and card, visit booking.
+9. **Executive office** — tasks, diary, briefings, contacts, mailbox reading.
+10. **CRM additions** — marketing leads, lead priority, no-activity and validity alerts, salesperson filter, busbar-style quotation recipes.
+11. **Chat assistant** — own records, approvals and reports by chat.
+12. **Labour welfare fund by state** — on / off and payer per state, in the India rule pack.
+13. **Appearance** — more themes, reading fonts, page width, adaptive tables.

@@ -87,6 +87,9 @@ return [
     'family' => ['name' => 'Family & nominations', 'group' => 'people', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My family & nominees', 'modules/family/mine.php', 'The family members and nominees HR holds for you; confirm them or ask for a correction.'],
         'about' => 'Family members and nominees with shares and guardians, a declaration to print and sign, each person\'s own confirmation, who is still missing, and every earlier version.',
         'roles' => ['SUPERADMIN', 'HRMANAGER', 'HROPS'], 'entry' => 'modules/family/', 'ref' => ['emp_family.php', 'my_family.php', 'lib/emp_family.php']],
+    'worklist' => ['name' => 'HR worklist & Employee 360', 'group' => 'people', 'needs' => ['employees'], 'status' => 'built',
+        'about' => 'One list of what is missing or due across people\'s records, most urgent first, and one read-only overview of a person from every module you may open.',
+        'roles' => ['SUPERADMIN', 'HRMANAGER', 'HROPS'], 'entry' => 'modules/worklist/', 'ref' => ['emp_worklist.php', 'lib/emp_worklist.php', 'emp360.php', 'lib/emp360.php']],
 
     /* ---------------- Attract & hire ---------------- */
     'recruitment' => ['name' => 'Recruitment pipeline', 'group' => 'hiring', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My interviews', 'modules/recruitment/panel.php', 'Your interview calendar; give your scored evaluation.'],

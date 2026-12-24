@@ -193,6 +193,10 @@ A product for **any** organisation. Nothing in this repository may belong to one
   place; branch scope, never one's own, personal data class needed; the person confirms or asks for a correction. Printed wording:
   settings, else the rule pack's `nomination`, else neutral. Send notices with `module_notify()` (loads what it
   needs, respects the Notifications switch); a module's keepers come from `module_logins()`. Tests FAM01–FAM10.
+- **HR worklist & Employee 360** (`modules/worklist/`, `lib/worklist.php`): read-only and stores nothing; each check and card goes
+  through `wl_from()` (source module on, open to the login) plus that module's own rule; never amounts, ID numbers, notes or
+  ratings; branch scope, never one's own record, leavers out. A new module with something HR must chase adds one line in
+  `WL_CHECKS` or one `$add()` card. Tests WL01–WL09.
 - **Worker bank account request letter** (`lib/prd_letter.php`, Production → worker → Bank account request letter): print view
   only, nothing stored, audited `prd_bank_letter`; banks and own wording are Production settings — never a bank typed in code.
   Test PW42.
