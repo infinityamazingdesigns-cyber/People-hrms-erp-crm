@@ -81,6 +81,9 @@ return [
     'insurance' => ['name' => 'Group insurance', 'group' => 'people', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My insurance', 'modules/insurance/mine.php', 'Your cover, card and nominee; ask HR for the policy copy.'],
         'about' => 'Health / accident / life policies with their copy and renewal reminder; who is covered, card numbers, nominees; insurer\'s list matched to codes; policy copy requests.',
         'roles' => ['SUPERADMIN', 'HRMANAGER'], 'entry' => 'modules/insurance/', 'ref' => ['mediclaim.php', 'lib/mediclaim.php']],
+    'certs' => ['name' => 'Certifications & expiry', 'group' => 'people', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My certificates', 'modules/certs/mine.php', 'Your licences and certificates, and when each one ends.'],
+        'about' => 'Licences, permits and certificates people hold, with scans and end dates; reminders before each one ends and once it has.',
+        'roles' => ['SUPERADMIN', 'HRMANAGER', 'HROPS'], 'entry' => 'modules/certs/', 'ref' => ['emp_cert.php', 'lib/emp_cert.php']],
 
     /* ---------------- Attract & hire ---------------- */
     'recruitment' => ['name' => 'Recruitment pipeline', 'group' => 'hiring', 'needs' => ['employees'], 'status' => 'built', 'self' => ['My interviews', 'modules/recruitment/panel.php', 'Your interview calendar; give your scored evaluation.'],

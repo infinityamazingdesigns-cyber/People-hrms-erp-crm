@@ -7,7 +7,7 @@ PHP 8 + MySQL / MariaDB, no build step: runs on ordinary shared hosting.
 - **Administration (ready):** organisation profile (name, logo, colours, country, time zone, currency, year start),
   branches with their spellings, shifts and weekly offs, departments, designations, **modules on / off with role access
   and per-person exceptions**, users & roles with branch scope, tamper-evident audit log, in-app project guide.
-- **56 modules** in 13 groups — people, hiring, onboarding, time & attendance, pay & expenses, performance, assets,
+- **67 modules** in 13 groups — people, hiring, onboarding, time & attendance, pay & expenses, performance, assets,
   communication, front desk, sales & CRM, operations & supply, insights. See [docs/MODULES.md](docs/MODULES.md).
 - **Owner lock:** the person who installs it is the permanent owner — always an active Super Admin, never removable.
 

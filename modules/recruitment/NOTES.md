@@ -40,3 +40,12 @@
   copied — neutral starting tracks instead), the agency list (empty by default), interview length, when the evaluation opens.
 - Interview times are read in the organisation's time zone (`riv_tz()`), like attendance and tasks.
 - Not ported: the reference build's "No relevant opening now" stage (On hold already keeps the application open).
+
+## Hiring insights and reference checks (2026-12-24)
+- Ported: funnel and time in stage, requisition ageing and time to fill, reasons for not taking forward / withdrawing /
+  declining an offer, acceptance and joins by source, structured reference checks with a gate before the offer.
+- Became settings: both reason lists; how many completed references an offer needs (0 = not required).
+- Changed: the stage path comes from the module's own log, so past applications are covered; an approver, not a named
+  person, may go ahead without the references, with a reason that is logged.
+- Left out: quality of hire (probation result by source), success profiles and the debrief gate, candidate self-booking,
+  automatic status messages, employee referrals, talent pool alerts, candidate survey.

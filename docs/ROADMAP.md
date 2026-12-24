@@ -16,6 +16,7 @@ Generated from `config/modules.php`. Order of porting: see `PORTING.md`.
 - [x] KYC & bank (`kyc`)
 - [x] Letter desk (`letters`)
 - [x] Group insurance (`insurance`)
+- [x] Certifications & expiry (`certs`)
 - [x] Recruitment pipeline (`recruitment`)
 - [x] Careers page (`careers`)
 - [x] Candidate portal (`candidates`)
